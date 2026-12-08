@@ -1,0 +1,6 @@
+.godot/
+*.import
+export_presets.cfg.bak
+build/*.keystore
+*.translation
+/android/
