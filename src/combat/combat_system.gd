@@ -30,9 +30,22 @@ var hitstop: float = 0.0
 var locked: bool = false           # inputs disabled (intro, intermission, result)
 var time: float = 0.0
 
+var _profiles: Array = []
+
 func _init(profile0: Dictionary = {}, profile1: Dictionary = {}) -> void:
-	fighters.append(Fighter.new(profile0 if not profile0.is_empty() else MoveSet.player_profile(), 0))
-	fighters.append(Fighter.new(profile1 if not profile1.is_empty() else MoveSet.opponent_profile(), 1))
+	_profiles = [profile0 if not profile0.is_empty() else MoveSet.player_profile(),
+		profile1 if not profile1.is_empty() else MoveSet.opponent_profile()]
+	reset()
+
+## Fresh fighters, same object (so signal connections survive a rematch).
+func reset() -> void:
+	fighters.clear()
+	fighters.append(Fighter.new(_profiles[0], 0))
+	fighters.append(Fighter.new(_profiles[1], 1))
+	distance = 0.0
+	hitstop = 0.0
+	locked = false
+	time = 0.0
 
 func other(fid: int) -> Fighter:
 	return fighters[1 - fid]

@@ -53,9 +53,12 @@ func start_match() -> void:
 
 func rematch() -> void:
 	seed_value += 1
-	combat = null
-	ai = null
-	_build()
+	combat.reset()
+	ai.rng.seed = seed_value
+	ai.reset()
+	ai.clock = 0.0
+	ai.last_was_special = false
+	start_match()
 	rematch_started.emit()
 
 func _enter(s: int) -> void:

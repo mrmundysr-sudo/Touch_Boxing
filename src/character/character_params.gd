@@ -1,0 +1,140 @@
+class_name CharacterParams
+extends RefCounted
+## Everything that makes a fighter LOOK different. The renderer, rig and animator read only these numbers,
+## so a new fighter is a new factory function here (no rendering code changes).
+## Dimensions are in pixels at scale 1.0, origin = base of the neck, +y is down.
+
+var id: String = ""
+var display_name: String = ""
+var front: bool = true               # true = faces the camera, false = seen from behind
+var scale: float = 1.0
+
+# --- skeleton / silhouette
+var shoulder_w: float = 300.0         # distance between shoulder joints
+var chest_w: float = 270.0
+var waist_w: float = 200.0
+var torso_h: float = 260.0            # neck base -> waist
+var hip_w: float = 230.0
+var neck_w: float = 90.0
+var neck_h: float = 30.0
+var head_w: float = 140.0
+var head_h: float = 160.0
+var upper_arm: float = 150.0
+var fore_arm: float = 135.0
+var arm_r: float = 40.0
+var forearm_r: float = 34.0
+var glove_r: float = 58.0
+var deltoid_r: float = 60.0
+var thigh_r: float = 62.0
+var muscle: float = 0.7               # 0..1 definition of pecs/abs/delts
+var belly: float = 0.2                # 0..1
+var guard_l: Vector2 = Vector2(-150.0, -60.0)   # rest position of the left (screen) glove relative to neck base
+var guard_r: Vector2 = Vector2(150.0, -60.0)
+
+# --- face
+var jaw: float = 0.7                  # 0 narrow .. 1 square
+var brow: float = 0.7
+var cheek: float = 0.5
+var nose: float = 0.5
+var ear: float = 0.6
+var eye_gap: float = 0.3
+var eye_size: float = 0.5
+var hair: String = "bald"             # "bald" | "spiky"
+var scars: Array = []
+var guard_bow_l: Vector2 = Vector2(-20.0, 80.0)
+var guard_bow_r: Vector2 = Vector2(20.0, 80.0)                 # [{"p": Vector2 (fraction of head), "a": angle, "len": px}]
+
+# --- look
+var skin_tone: float = 0.16           # base hatching density of skin
+var shade_k: float = 0.6              # strength of form shadow
+var trunks_tone: float = 0.62
+var glove_tone: float = 0.42
+var seed_v: float = 0.31
+var line_w: float = 2.4
+
+static func opponent() -> CharacterParams:
+	var p := CharacterParams.new()
+	p.id = "gus"
+	p.display_name = "GRANITE GUS"
+	p.front = true
+	p.scale = 1.5
+	p.shoulder_w = 282.0
+	p.chest_w = 300.0
+	p.waist_w = 224.0
+	p.torso_h = 135.0
+	p.hip_w = 250.0
+	p.neck_w = 120.0
+	p.neck_h = 16.0
+	p.head_w = 138.0
+	p.head_h = 120.0
+	p.upper_arm = 120.0
+	p.fore_arm = 110.0
+	p.arm_r = 46.0
+	p.forearm_r = 38.0
+	p.glove_r = 58.0
+	p.deltoid_r = 64.0
+	p.thigh_r = 70.0
+	p.muscle = 0.95
+	p.belly = 0.45
+	p.guard_l = Vector2(-104.0, -22.0)
+	p.guard_r = Vector2(98.0, 34.0)
+	p.guard_bow_l = Vector2(-30.0, 88.0)
+	p.guard_bow_r = Vector2(34.0, 84.0)
+	p.line_w = 1.9
+	p.jaw = 1.0
+	p.brow = 1.0
+	p.cheek = 0.8
+	p.nose = 0.7
+	p.ear = 0.9
+	p.eye_gap = 0.45
+	p.eye_size = 0.32
+	p.hair = "bald"
+	p.scars = [{"p": Vector2(0.52, -0.52), "a": 0.9, "len": 15.0}, {"p": Vector2(-0.62, 0.34), "a": -0.7, "len": 14.0}]
+	p.skin_tone = 0.2
+	p.trunks_tone = 0.5
+	p.glove_tone = 0.46
+	p.seed_v = 0.13
+	return p
+
+static func player() -> CharacterParams:
+	var p := CharacterParams.new()
+	p.id = "kid"
+	p.display_name = "KID"
+	p.front = false
+	p.scale = 1.0
+	p.shoulder_w = 312.0
+	p.chest_w = 268.0
+	p.waist_w = 176.0
+	p.torso_h = 300.0
+	p.hip_w = 205.0
+	p.neck_w = 84.0
+	p.neck_h = 30.0
+	p.head_w = 158.0
+	p.head_h = 170.0
+	p.upper_arm = 150.0
+	p.fore_arm = 138.0
+	p.arm_r = 34.0
+	p.forearm_r = 30.0
+	p.glove_r = 56.0
+	p.deltoid_r = 50.0
+	p.thigh_r = 54.0
+	p.muscle = 0.65
+	p.belly = 0.0
+	p.guard_l = Vector2(-124.0, -98.0)
+	p.guard_r = Vector2(124.0, -98.0)
+	p.guard_bow_l = Vector2(-34.0, 92.0)
+	p.guard_bow_r = Vector2(34.0, 92.0)
+	p.jaw = 0.4
+	p.brow = 0.5
+	p.cheek = 0.35
+	p.nose = 0.4
+	p.ear = 0.5
+	p.eye_gap = 0.32
+	p.eye_size = 0.5
+	p.hair = "spiky"
+	p.scars = []
+	p.skin_tone = 0.12
+	p.trunks_tone = 0.5
+	p.glove_tone = 0.38
+	p.seed_v = 0.57
+	return p

@@ -22,7 +22,7 @@ float layer(vec2 p, float ang, float spacing, float tone, float gate, float seed
 	float ca = cos(ang), sa = sin(ang);
 	vec2 d = vec2(ca, sa); vec2 n = vec2(-sa, ca);
 	float s = dot(p, n) / spacing;
-	s += (vn(p * 0.045 + seed) - 0.5) * 0.9;
+	s += (vn(p * 0.03 + seed) - 0.5) * 0.5;
 	float id = floor(s);
 	float f = fract(s);
 	float r = h21(vec2(id, seed));
@@ -31,7 +31,7 @@ float layer(vec2 p, float ang, float spacing, float tone, float gate, float seed
 	// stroke starts / ends along its length (broken pencil strokes)
 	float t = dot(p, d) / 60.0 + r * 9.0;
 	float seg = smoothstep(0.15, 0.5, vn(vec2(t, id * 3.7 + seed)));
-	float w = 0.16 + 0.12 * tone;
+	float w = 0.14 + 0.08 * tone;
 	float cl = 1.0 - smoothstep(w * 0.5, w * 0.5 + 0.18, abs(f - 0.5));
 	return cl * on * seg;
 }
@@ -48,10 +48,10 @@ void fragment(){
 	// slow boil: wobble coordinates a touch each boil step
 	p += vec2(sin(boil * 1.7 + p.y * 0.03), cos(boil * 1.3 + p.x * 0.03)) * 0.8;
 	float ink = 0.0;
-	ink = max(ink, layer(p, ang, 6.5, tone, 0.04, seed));
-	ink = max(ink, layer(p, ang + 1.05, 6.0, tone, 0.34, seed + 3.1));
-	ink = max(ink, layer(p, ang - 0.55, 5.5, tone, 0.58, seed + 7.7));
-	ink = max(ink, layer(p, ang + 1.9, 4.5, tone, 0.78, seed + 11.3));
+	ink = max(ink, layer(p, ang, 5.0, tone, 0.04, seed));
+	ink = max(ink, layer(p, ang + 1.05, 4.8, tone, 0.34, seed + 3.1));
+	ink = max(ink, layer(p, ang - 0.55, 4.5, tone, 0.58, seed + 7.7));
+	ink = max(ink, layer(p, ang + 1.9, 3.8, tone, 0.78, seed + 11.3));
 	float grain = vn(p * 0.9 + boil * 0.31);
 	float smudge = tone * 0.20 * (0.65 + 0.7 * grain);
 	vec3 ink_col = mix(graphite, tint, pcol.b);
