@@ -19,7 +19,7 @@ static func _lerp_expr(e: Dictionary, k: String, d: float) -> float:
 static func head_outline(P: CharacterParams, cond: VisualCondition) -> PackedVector2Array:
 	var w := P.head_w * 0.5
 	var h := P.head_h * 0.5
-	var jw := 0.62 + 0.30 * P.jaw
+	var jw := 0.70 + 0.22 * P.jaw
 	var sw_l := 0.0
 	var sw_r := 0.0
 	var sw_chin := 0.0
@@ -59,8 +59,8 @@ static func draw_front(ci: CanvasItem, P: CharacterParams, cond: VisualCondition
 	# ---- ears (behind skull)
 	for sgn in [-1, 1]:
 		var sl := "l" if sgn < 0 else "r"
-		var ew := 15.0 + 13.0 * P.ear
-		var eh := 24.0 + 16.0 * P.ear
+		var ew := 8.0 + 8.0 * P.ear
+		var eh := 19.0 + 12.0 * P.ear
 		var swell := cond.region("ear_" + sl) if cond != null else 0.0
 		var ec := Vector2(sgn * (w * 1.02 + 3.0), h * 0.02)
 		var ear := PackedVector2Array()
@@ -73,6 +73,20 @@ static func draw_front(ci: CanvasItem, P: CharacterParams, cond: VisualCondition
 	# ---- skull
 	var outline := head_outline(P, cond)
 	Pencil.part(ci, outline, tone, P.shade_k + wear * 0.2, sd, o, ax, Vector2(-0.75, -0.6), 22.0, P.line_w + 0.4)
+	# ---- facial planes: soft pencil tone under the brow ridge, in the temples, under the cheekbones and along
+	#      the shadow-side jaw. This is what turns a flat head into a structured skull.
+	var ex0 := w * (0.34 + 0.14 * P.eye_gap)
+	var ey0 := -h * 0.06
+	for sgn in [-1, 1]:
+		var dark_side := 1.0 if sgn > 0 else 0.55
+		Pencil.soft_shadow(ci, Vector2(sgn * ex0, ey0 - h * 0.16), w * 0.50, h * 0.13, 0.0, 0.62 * dark_side + 0.2, 0.9, sd + 60.0 + sgn, o, ax)
+		Pencil.soft_shadow(ci, Vector2(sgn * w * 0.84, -h * 0.28), w * 0.14, h * 0.26, 0.0, 0.5 * dark_side, 0.9, sd + 62.0 + sgn, o, ax)
+		Pencil.soft_shadow(ci, Vector2(sgn * w * 0.60, h * 0.46), w * 0.22, h * 0.20, 0.5 * sgn, 0.55 * dark_side + 0.1, 0.9, sd + 64.0 + sgn, o, ax)
+		Pencil.soft_shadow(ci, Vector2(sgn * w * 0.90, h * 0.50), w * 0.14, h * 0.36, 0.0, 0.62 * dark_side, 0.9, sd + 66.0 + sgn, o, ax)
+		Pencil.soft_shadow(ci, Vector2(sgn * w * 0.30, h * 0.92), w * 0.26, h * 0.10, 0.0, 0.5 * dark_side, 0.9, sd + 68.0 + sgn, o, ax)
+	Pencil.soft_shadow(ci, Vector2(w * 0.35, -h * 0.62), w * 0.45, h * 0.2, 0.0, 0.35, 0.9, sd + 69.0, o, ax)
+	# pore stipple + stubble on lit skin
+	Pencil.dot_cloud(ci, Vector2(0, h * 0.2), w * 0.8, h * 0.7, int(14 + 22 * P.muscle), sd + 70.0, 0.22)
 	if P.hair == "spiky":                    # front view of the spiky crown (used for the player's portrait)
 		var hp := PackedVector2Array()
 		for i in 15:                       # spiky outer edge, left to right
@@ -89,11 +103,18 @@ static func draw_front(ci: CanvasItem, P: CharacterParams, cond: VisualCondition
 		for sgn in [-1, 1]:
 			var side := PackedVector2Array([Vector2(sgn * w * 0.22, -h * 0.92), Vector2(sgn * w * 0.70, -h * 0.80), Vector2(sgn * w * 0.94, -h * 0.40), Vector2(sgn * w * 0.86, -h * 0.20), Vector2(sgn * w * 0.40, -h * 0.55), Vector2(sgn * w * 0.20, -h * 0.62)])
 			Pencil.fill(ci, side, 0.36 + wear * 0.2, sd + 3.0 + sgn, o, ax, false, 0.55)
-		var fin := PackedVector2Array([
-			Vector2(-w * 0.30, -h * 0.58), Vector2(-w * 0.32, -h * 0.92), Vector2(-w * 0.46, -h * 1.34), Vector2(-w * 0.20, -h * 1.12),
-			Vector2(-w * 0.20, -h * 1.66), Vector2(-w * 0.04, -h * 1.24), Vector2(w * 0.07, -h * 1.82), Vector2(w * 0.14, -h * 1.26),
-			Vector2(w * 0.27, -h * 1.54), Vector2(w * 0.25, -h * 1.12), Vector2(w * 0.48, -h * 1.30), Vector2(w * 0.34, -h * 0.90),
-			Vector2(w * 0.30, -h * 0.58), Vector2(0, -h * 0.50)])
+		var fin := PackedVector2Array([Vector2(-w * 0.46, -h * 0.50)])
+		var spikes := 11
+		for q in spikes:
+			var u := float(q) / float(spikes - 1)
+			var bell := sin(u * PI)
+			var x0 := lerpf(-w * 0.44, w * 0.44, u)
+			var base_y := -h * (0.80 + 0.10 * bell)
+			var hgt := h * (0.30 + 0.95 * bell * (0.72 + 0.5 * Pencil.hash01(sd * 31.0 + float(q) * 2.7)))
+			fin.append(Vector2(x0 - w * 0.03, base_y - hgt * 0.22))
+			fin.append(Vector2(x0 + hgt * 0.20 + (Pencil.hash01(float(q) * 4.4) - 0.5) * w * 0.04, base_y - hgt))
+		fin.append(Vector2(w * 0.46, -h * 0.50))
+		fin.append(Vector2(0, -h * 0.44))
 		Pencil.part(ci, fin, 0.93, 0.9, sd + 6.0, Vector2(0, -h * 1.0), ax, Vector2(-0.7, -0.7), 8.0, 2.4)
 		for i in 7:
 			var fx := lerpf(-w * 0.18, w * 0.2, float(i) / 6.0)
@@ -132,13 +153,13 @@ static func draw_front(ci: CanvasItem, P: CharacterParams, cond: VisualCondition
 		else:
 			var lens := Pencil.smooth(PackedVector2Array([ec + Vector2(-ew, 0), ec + Vector2(-ew * 0.5, -eh), ec + Vector2(ew * 0.5, -eh), ec + Vector2(ew, 0), ec + Vector2(ew * 0.5, eh * 0.8), ec + Vector2(-ew * 0.5, eh * 0.8)]), 4, true)
 			Pencil.fill(ci, lens, 0.02, sd + sgn, ec, ax, true)
-			var pr := minf(eh * 0.95, ew * 0.42)
+			var pr := minf(eh * 1.0, ew * 0.52)
 			var pc := ec + Vector2(look.x * ew * 0.3, look.y * eh * 0.25 + eh * 0.05)
 			ci.draw_circle(pc, pr, Color(0.07, 0.07, 0.09))
 			ci.draw_circle(pc + Vector2(-pr * 0.3, -pr * 0.35), pr * 0.28, Color(0.95, 0.93, 0.88))
 			Pencil.outline(ci, lens, 2.4, sd + sgn + 1.0, 0.5)
 			# heavy upper lid line
-			Pencil.stroke(ci, ec + Vector2(-ew * 1.05, -eh * 0.35), ec + Vector2(ew * 1.05, -eh * 0.55), 2.6, sd + 4.0 + sgn, 0.9, 0.5)
+			Pencil.stroke(ci, ec + Vector2(-ew * 1.08, -eh * 0.30), ec + Vector2(ew * 1.08, -eh * 0.60), 4.0, sd + 4.0 + sgn, 0.9, 0.5)
 		# under-eye bags when tired or beaten
 		var bags := clampf(exh * 0.8 + wear * 0.6, 0.0, 1.0)
 		if bags > 0.1:
@@ -153,8 +174,12 @@ static func draw_front(ci: CanvasItem, P: CharacterParams, cond: VisualCondition
 		var inner := Vector2(sgn * (ex - ew * 0.95), by + anger * h * 0.15 - brow_up * 4.0)
 		var bm := (outer + inner) * 0.5 + Vector2(0, -thick * 0.6)
 		var brow_poly := PackedVector2Array([outer + Vector2(0, -thick * 0.4), bm + Vector2(0, -thick), inner + Vector2(0, -thick * 0.9), inner + Vector2(0, thick * 0.7), bm + Vector2(0, thick * 0.4), outer + Vector2(0, thick * 0.6)])
-		Pencil.fill(ci, brow_poly, 0.95, sd + 7.0 + sgn, o, ax, true)
-		Pencil.outline(ci, brow_poly, 2.0, sd + 8.0 + sgn, 0.5, Pencil.GRAPHITE, true, false)
+		Pencil.fill(ci, brow_poly, 0.72, sd + 7.0 + sgn, o, ax, true)
+		for q in 9:                                   # individual brow hairs sweeping up and outward
+			var uq := (float(q) + 0.5) / 9.0
+			var bp := inner.lerp(outer, uq) + Vector2(0, lerpf(thick * 0.2, -thick * 0.2, uq))
+			Pencil.stroke(ci, bp + Vector2(0, thick * 0.55), bp + Vector2(sgn * 5.0, -thick * 0.75), 1.5, sd + 80.0 + float(q) + sgn, 0.85, 0.3)
+		Pencil.outline(ci, brow_poly, 1.6, sd + 8.0 + sgn, 0.4, Pencil.GRAPHITE, true, false)
 		var bb := cond.region("brow_" + sl) if cond != null else 0.0
 		if bb > 0.05:
 			Pencil.fill(ci, Pencil.ellipse(bm + Vector2(0, 4), ew * 1.3, thick * 1.6, 0.0, 10), 0.6, sd + 12.0, bm, ax, false, 0.3 + bb * 0.5, 1.0)
@@ -165,15 +190,19 @@ static func draw_front(ci: CanvasItem, P: CharacterParams, cond: VisualCondition
 			Pencil.curve(ci, PackedVector2Array([Vector2(-w * 0.45, yy + 3), Vector2(0, yy - 2), Vector2(w * 0.45, yy + 3)]), 1.2, sd + 13.0 + i, 0.35 * maxf(brow_up, 0.5), 0.6)
 	# ---- nose
 	var nose_y := h * 0.24 + P.nose * 6.0
-	var nw := w * (0.17 + 0.12 * P.nose)
+	var nw := w * (0.22 + 0.14 * P.nose)
 	var nb := cond.region("nose") if cond != null else 0.0
 	Pencil.curve(ci, PackedVector2Array([Vector2(-ew * 0.25, ey + 4), Vector2(-nw * 0.55 + 2, nose_y * 0.5), Vector2(-nw * 0.9, nose_y - 6)]), 1.8, sd + 14.0, 0.8)
 	Pencil.curve(ci, PackedVector2Array([Vector2(ew * 0.25, ey + 4), Vector2(nw * 0.55 + 3, nose_y * 0.5), Vector2(nw * 0.9 + 3 * P.nose, nose_y - 6)]), 1.8, sd + 15.0, 0.8)
 	var bulb := PackedVector2Array([Vector2(-nw * 1.05, nose_y), Vector2(-nw * 0.6, nose_y - 9), Vector2(nw * 0.6 + 3, nose_y - 9), Vector2(nw * 1.05 + 3, nose_y), Vector2(nw * 0.6 + 3, nose_y + 8), Vector2(-nw * 0.6, nose_y + 8)])
 	var bulb_s := Pencil.smooth(bulb, 4, true)
 	Pencil.part(ci, bulb_s, tone + 0.18 + nb * 0.35, 0.6, sd + 16.0, Vector2(0, nose_y), ax, Vector2(-0.7, -0.7), 5.0, 2.0, nb * 0.6)
-	ci.draw_circle(Vector2(-nw * 0.5, nose_y + 3), 2.6, Color(0.1, 0.1, 0.12))
-	ci.draw_circle(Vector2(nw * 0.5 + 3, nose_y + 3), 2.6, Color(0.1, 0.1, 0.12))
+	Pencil.soft_shadow(ci, Vector2(0, nose_y + 14.0), nw * 1.2, 7.0, 0.0, 0.7, 0.9, sd + 90.0, o, ax)           # shadow under the nose
+	Pencil.soft_shadow(ci, Vector2(nw * 0.9, nose_y - 24.0), nw * 0.35, 22.0, 0.0, 0.5, 0.9, sd + 91.0, o, ax)  # shadow side of the bridge
+	for sgn in [-1, 1]:
+		var nostril := PackedVector2Array([Vector2(sgn * nw * 0.28, nose_y + 4), Vector2(sgn * nw * 0.62, nose_y + 1), Vector2(sgn * nw * 0.78, nose_y + 6), Vector2(sgn * nw * 0.42, nose_y + 9)])
+		ci.draw_colored_polygon(nostril, Color(0.08, 0.08, 0.10))
+		Pencil.curve(ci, PackedVector2Array([Vector2(sgn * nw * 1.12, nose_y - 2), Vector2(sgn * nw * 1.0, nose_y + 8), Vector2(sgn * nw * 0.55, nose_y + 12)]), 1.8, sd + 92.0 + sgn, 0.8, 0.3)
 	# nasolabial folds (deeper when worn)
 	var fold_a := 0.35 + wear * 0.5 + exh * 0.3
 	for sgn in [-1, 1]:

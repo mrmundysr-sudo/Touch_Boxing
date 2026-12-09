@@ -89,6 +89,7 @@ static func opponent() -> CharacterParams:
 	p.guard_bow_l = Vector2(-30.0, 88.0)
 	p.guard_bow_r = Vector2(34.0, 84.0)
 	p.line_w = 1.9
+	p.shade_k = 0.85
 	p.jaw = 0.9
 	p.brow = 1.0
 	p.cheek = 0.6
@@ -106,9 +107,9 @@ static func opponent() -> CharacterParams:
 	p.trunk_stripe = true
 	p.band_tone = 0.78
 	p.scars = [{"p": Vector2(-0.46, -0.30), "a": 1.95, "len": 22.0}, {"p": Vector2(0.62, 0.30), "a": -0.7, "len": 10.0}]
-	p.skin_tone = 0.2
+	p.skin_tone = 0.34
 	p.trunks_tone = 0.82
-	p.glove_tone = 0.8
+	p.glove_tone = 1.0
 	p.seed_v = 0.13
 	return p
 
@@ -149,8 +150,8 @@ static func player() -> CharacterParams:
 	p.eye_size = 0.5
 	p.hair = "spiky"
 	p.scars = []
-	p.skin_tone = 0.12
-	p.trunks_tone = 0.5
-	p.glove_tone = 0.38
+	p.skin_tone = 0.30
+	p.trunks_tone = 0.7
+	p.glove_tone = 0.62
 	p.seed_v = 0.57
 	return p

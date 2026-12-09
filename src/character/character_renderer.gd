@@ -154,6 +154,7 @@ func _draw_torso_lines_front(tone: float) -> void:
 	var m := P.muscle
 	var cw := P.chest_w * 0.5
 	var br := pose.breath * cond.breath_amp
+	_muscle_front()
 	var lines: Array = []
 	# sternum + pecs
 	lines.append([Vector2(0, 22.0), Vector2(1.5, th * 0.30), Vector2(0, th * 0.55)])
@@ -166,11 +167,7 @@ func _draw_torso_lines_front(tone: float) -> void:
 		for i in 3:                                                                                                                                  # ribs
 			lines.append([Vector2(sgn * (cw * 0.80 + float(i) * 4.0), th * 0.46 + float(i) * 12.0), Vector2(sgn * (cw * 0.66 + float(i) * 4.0), th * 0.52 + float(i) * 12.0)])
 	lines.append([Vector2(0, th * 0.58), Vector2(0, th * 0.98)])
-	for ln in lines:
-		var pts := PackedVector2Array()
-		for p in ln:
-			pts.append(_xf * p)
-		Pencil.curve(self, pts, 1.7, sd + 5.0, 0.25 + 0.55 * m, 0.7)
+	# (flat line list superseded by _muscle_front)
 	# belly shadow + navel
 	Pencil.fill(self, Pencil.transform_poly(Pencil.ellipse(Vector2(0, th * 0.9), P.waist_w * 0.42, th * 0.18, 0.0, 14), _xf), 0.45 + cond.wear * 0.3, sd + 6.0, _o, Vector2(1, 0), false, 0.45)
 	# damage on the torso: ribs / chest / belly bruises, scrapes
@@ -193,6 +190,53 @@ func _draw_torso_lines_front(tone: float) -> void:
 			var a := Vector2(Pencil.hash01(sd + float(i) * 4.0) - 0.5, Pencil.hash01(sd + float(i) * 7.0)) * Vector2(cw * 1.4, th * 0.8)
 			Pencil.stroke(self, _xf * (a + Vector2(0, 10)), _xf * (a + Vector2(18, 24)), 1.5, sd + 80.0 + i, 0.7, 0.4)
 			Pencil.stroke(self, _xf * (a + Vector2(6, 6)), _xf * (a + Vector2(22, 17)), 1.2, sd + 90.0 + i, 0.5, 0.4)
+
+## Modelled torso: every shadow sits UNDER a form (light from upper left) and is a soft pencil tone, with a few
+## confident dark lines only where forms overlap. This is what makes it read as anatomy rather than outline.
+func _muscle_front() -> void:
+	var P := params
+	var sd := P.seed_v
+	var th := P.torso_h
+	var cw := P.chest_w * 0.5
+	var ww := P.waist_w * 0.5
+	var m := P.muscle
+	var br := pose.breath * cond.breath_amp
+	var ax := Vector2(1, 0)
+	var O := _o
+	for sgn in [-1.0, 1.0]:
+		var sh_k := 1.0 if sgn > 0.0 else 0.65          # right side (away from the light) is darker
+		# pectoral mass: shadow under the lower border and in the armpit crease
+		var pec := PackedVector2Array([_xf * Vector2(sgn * 6.0, th * 0.40), _xf * Vector2(sgn * cw * 0.40, th * 0.52 + br * 2.0), _xf * Vector2(sgn * cw * 0.78, th * 0.40), _xf * Vector2(sgn * cw * 0.88, th * 0.27)])
+		Pencil.curve(self, pec, 2.4, sd + 5.0 + sgn, 0.9, 0.5)
+		Pencil.soft_shadow(self, _xf * Vector2(sgn * cw * 0.42, th * 0.56), cw * 0.36, 15.0, 0.12 * -sgn, 0.55 * sh_k, 0.85, sd + 6.0, O, ax)
+		Pencil.soft_shadow(self, _xf * Vector2(sgn * cw * 0.80, th * 0.36), 22.0, 30.0, 0.5 * sgn, 0.45, 0.8, sd + 7.0, O, ax)
+		# clavicle + upper pec highlight edge
+		var cl := PackedVector2Array([_xf * Vector2(sgn * 10.0, 14.0), _xf * Vector2(sgn * cw * 0.45, 12.0), _xf * Vector2(sgn * cw * 0.86, 24.0)])
+		Pencil.curve(self, cl, 1.8, sd + 8.0 + sgn, 0.7, 0.5)
+		Pencil.soft_shadow(self, _xf * Vector2(sgn * cw * 0.4, 22.0), cw * 0.34, 8.0, 0.0, 0.35, 0.8, sd + 9.0, O, ax)
+		# abs: three tiers of paired blocks, each shadowed from below
+		for r in 3:
+			var yy := th * (0.62 + 0.115 * float(r)) + br
+			var bw := 30.0 - float(r) * 2.0
+			var cx: float = sgn * (bw * 0.62)
+			var blk := PackedVector2Array([_xf * Vector2(cx - bw * 0.5, yy - 11.0), _xf * Vector2(cx + bw * 0.5, yy - 11.0), _xf * Vector2(cx + bw * 0.5, yy + 9.0), _xf * Vector2(cx - bw * 0.5, yy + 9.0)])
+			Pencil.curve(self, PackedVector2Array([blk[3], (blk[3] + blk[2]) * 0.5 + Vector2(0, 3), blk[2]]), 1.8, sd + 10.0 + float(r) + sgn, 0.8, 0.4)
+			Pencil.soft_shadow(self, _xf * Vector2(cx, yy + 11.0), bw * 0.55, 6.0, 0.0, 0.5 * sh_k, 0.8, sd + 12.0 + float(r), O, ax)
+			Pencil.soft_shadow(self, _xf * Vector2(sgn * (bw * 1.15), yy), 5.0, 14.0, 0.0, 0.4, 0.8, sd + 14.0 + float(r), O, ax)
+		# obliques / serratus
+		Pencil.curve(self, PackedVector2Array([_xf * Vector2(sgn * cw * 0.72, th * 0.50), _xf * Vector2(sgn * cw * 0.64, th * 0.72), _xf * Vector2(sgn * ww * 0.88, th * 0.92)]), 1.9, sd + 16.0 + sgn, 0.6, 0.5)
+		for q in 3:
+			var y0 := th * (0.44 + 0.07 * float(q))
+			Pencil.stroke(self, _xf * Vector2(sgn * (cw * 0.84 - float(q) * 3.0), y0), _xf * Vector2(sgn * (cw * 0.66 - float(q) * 3.0), y0 + 12.0), 1.5, sd + 18.0 + float(q) + sgn, 0.6, 0.3)
+		Pencil.soft_shadow(self, _xf * Vector2(sgn * ww * 0.95, th * 0.80), 14.0, 36.0, 0.18 * sgn, 0.5 * sh_k, 0.8, sd + 22.0, O, ax)
+	# sternum groove + linea alba, navel
+	Pencil.curve(self, PackedVector2Array([_xf * Vector2(0.0, 20.0), _xf * Vector2(1.5, th * 0.32), _xf * Vector2(0.0, th * 0.46)]), 1.6, sd + 24.0, 0.55, 0.4)
+	Pencil.curve(self, PackedVector2Array([_xf * Vector2(0.0, th * 0.55), _xf * Vector2(1.0, th * 0.75), _xf * Vector2(0.0, th * 0.97)]), 1.6, sd + 25.0, 0.6, 0.4)
+	# trapezius slope + neck tendons
+	for sgn in [-1.0, 1.0]:
+		var nw := P.neck_w * 0.5
+		Pencil.curve(self, PackedVector2Array([_xf * Vector2(sgn * nw * 0.55, -P.neck_h - 6.0), _xf * Vector2(sgn * nw * 0.25, 4.0), _xf * Vector2(sgn * 8.0, 16.0)]), 1.8, sd + 26.0 + sgn, 0.7, 0.4)
+		Pencil.soft_shadow(self, _xf * Vector2(sgn * nw * 1.2, 4.0), nw * 0.7, 10.0, -0.25 * sgn, 0.5, 0.8, sd + 27.0, O, ax)
 
 func nw_collar() -> float:
 	return params.neck_w * 0.5
@@ -344,31 +388,102 @@ func _draw_arms() -> void:
 		var k: float = sqrt(_stretch[i])
 		var ra := P.arm_r / k
 		var rf := P.forearm_r / k
-		# deltoid
-		var dc := s + Vector2(0, 2)
+		var d_ue := s.distance_to(e)
+		var d_eg := e.distance_to(g)
+		var ue := d_ue / maxf(d_ue + d_eg, 1.0)
+		var axis := (g - s).normalized()
+		# deltoid cap (three-headed look: shaded dome + head separation lines)
+		var dc := s + Vector2(0, 4)
 		var dr := P.deltoid_r * (0.95 if not P.front else 1.0)
-		Pencil.part(self, Pencil.ellipse(dc, dr, dr * 0.92, 0.0, 16), tone + 0.04, P.shade_k, sd + 100.0 + i, dc, Vector2(1, 0), Vector2(-0.7, -0.7), 16.0, P.line_w)
-		# upper arm
-		var ua := Pencil.capsule(s, e, ra * 1.12, ra * 0.92, 6)
-		Pencil.part(self, ua, tone, P.shade_k, sd + 102.0 + i, s, (e - s).normalized(), Vector2(-0.7, -0.5), 14.0, P.line_w)
-		# biceps / triceps line
-		var um := (s + e) * 0.5
-		var un := Vector2(-(e - s).y, (e - s).x).normalized()
-		Pencil.curve(self, PackedVector2Array([s.lerp(e, 0.25) + un * ra * 0.1, um + un * ra * 0.35, s.lerp(e, 0.8) + un * ra * 0.1]), 1.6, sd + 104.0 + i, 0.5, 0.6)
-		# forearm
-		var fa := Pencil.capsule(e, g, rf * 1.0, rf * 0.82, 6)
-		Pencil.part(self, fa, tone + 0.02, P.shade_k, sd + 106.0 + i, e, (g - e).normalized(), Vector2(-0.7, -0.5), 12.0, P.line_w)
-		# elbow pad / shading
-		Pencil.fill(self, Pencil.ellipse(e, ra * 0.7, ra * 0.7, 0.0, 10), 0.5 + cond.wear * 0.2, sd + 108.0, e, Vector2(1, 0), false, 0.45)
+		var dome := Pencil.ellipse(dc, dr, dr * 0.9, 0.0, 18)
+		Pencil.part(self, dome, tone + 0.03, P.shade_k, sd + 100.0 + i, dc, Vector2(1, 0), Vector2(-0.6, -0.8), 16.0, P.line_w)
+		Pencil.curve(self, PackedVector2Array([dc + Vector2(-dr * 0.2 * sgn, -dr * 0.7), dc + Vector2(dr * 0.28 * sgn, -dr * 0.1), dc + Vector2(dr * 0.12 * sgn, dr * 0.62)]), 1.6, sd + 101.0 + i, 0.55, 0.5)
+		# the arm itself: one organic tube with biceps / forearm profile
+		var path := Pencil.smooth(PackedVector2Array([s, e, g]), 7, false)
+		var prof := func(u: float) -> float:
+			if u < ue:
+				var q: float = u / maxf(ue, 0.01)
+				return ra * (1.05 - 0.14 * q) + ra * 0.30 * sin(PI * clampf(q * 1.05 - 0.02, 0.0, 1.0))
+			var q2: float = (u - ue) / maxf(1.0 - ue, 0.01)
+			return rf * (1.18 - 0.50 * q2) + rf * 0.26 * sin(PI * clampf(q2 * 1.5, 0.0, 1.0))
+		var tube_poly := Pencil.tube(path, prof)
+		Pencil.part(self, tube_poly, tone, P.shade_k, sd + 102.0 + i, s, axis, Vector2(-0.6, -0.8), 14.0, P.line_w)
+		# muscle line-work: biceps peak, triceps, brachioradialis, tendons, veins
+		var m := P.muscle
+		var cnt := path.size()
+		var iu := int(float(cnt) * ue)
+		var norm_at := func(idx: int) -> Vector2:
+			var tt: Vector2 = path[mini(idx + 1, cnt - 1)] - path[maxi(idx - 1, 0)]
+			return Vector2(-tt.y, tt.x).normalized()
+		var bic := PackedVector2Array()
+		var tri := PackedVector2Array()
+		for j in range(maxi(1, int(iu * 0.15)), maxi(2, int(iu * 0.92))):
+			var u := float(j) / float(cnt - 1)
+			var rr: float = prof.call(u)
+			bic.append(path[j] + (norm_at.call(j) as Vector2) * rr * 0.34 * -float(sgn) * 0.0 + (norm_at.call(j) as Vector2) * rr * 0.22)
+			tri.append(path[j] - (norm_at.call(j) as Vector2) * rr * 0.55)
+		if bic.size() >= 3:
+			Pencil.curve(self, bic, 1.9, sd + 104.0 + i, 0.35 + 0.5 * m, 0.5)
+		if tri.size() >= 3:
+			Pencil.curve(self, tri, 1.5, sd + 105.0 + i, 0.30 + 0.45 * m, 0.5)
+		for tdx in 2:
+			var fl := PackedVector2Array()
+			for j in range(iu + 2, cnt - 2):
+				var u := float(j) / float(cnt - 1)
+				fl.append(path[j] + (norm_at.call(j) as Vector2) * (prof.call(u) as float) * (0.30 - 0.55 * float(tdx)))
+			if fl.size() >= 3:
+				Pencil.curve(self, fl, 1.3, sd + 106.0 + i + tdx, 0.28 + 0.4 * m, 0.6)
+		# elbow crease + contact shadow where forearm meets biceps
+		var ei := clampi(iu, 1, cnt - 2)
+		var en: Vector2 = norm_at.call(ei)
+		Pencil.curve(self, PackedVector2Array([path[ei] - en * ra * 0.6, path[ei] + en * 0.0, path[ei] + en * ra * 0.7]), 1.6, sd + 108.0 + i, 0.6, 0.4)
+		Pencil.soft_shadow(self, path[ei], ra * 0.7, ra * 0.5, (g - s).angle(), 0.45, 0.8, sd + 109.0, s, axis)
 		if P.tattoos:
 			_draw_arm_tattoos(i, s, e, dr, ra)
 		_draw_glove(i, g, (g - e).angle(), P.glove_r * pose.glove_scale[i])
 	_update_trail()
 
+func _draw_glove(i: int, c: Vector2, ang: float, r: float) -> void:
+	var P := params
+	var sd := P.seed_v + 200.0 + float(i) * 3.0
+	var dark := P.glove_tone > 0.6
+	draw_set_transform(c, ang + pose.glove_roll[i], Vector2.ONE)
+	var ax := Vector2(1, 0)
+	# hand wrap / cuff
+	var cl := 1.25 if P.wraps else 1.0
+	var cuff := PackedVector2Array([Vector2(-r * cl, -r * 0.60), Vector2(-r * 0.30, -r * 0.72), Vector2(-r * 0.30, r * 0.72), Vector2(-r * cl, r * 0.60)])
+	Pencil.part(self, cuff, 0.08, 0.20, sd, Vector2.ZERO, ax, Vector2(-0.6, -0.8), 5.0, 2.2)
+	if P.wraps:
+		for j in 5:
+			var wx := -r * (0.42 + 0.17 * float(j))
+			Pencil.curve(self, PackedVector2Array([Vector2(wx, -r * 0.64), Vector2(wx - 6.0, 0.0), Vector2(wx + 3.0, r * 0.64)]), 1.5, sd + 10.0 + float(j), 0.7, 0.5)
+		Pencil.soft_shadow(self, Vector2(-r * 0.45, 0.0), r * 0.35, r * 0.6, 0.0, 0.5, 0.7, sd + 20.0, Vector2.ZERO, ax)
+	# fist body: fat rounded mitt, knuckle bulge at the front, slightly tapered toward the cuff
+	var fist := Pencil.smooth(PackedVector2Array([
+		Vector2(-r * 0.30, -r * 0.80), Vector2(r * 0.25, -r * 1.02), Vector2(r * 0.80, -r * 0.88), Vector2(r * 1.14, -r * 0.40),
+		Vector2(r * 1.16, r * 0.20), Vector2(r * 0.92, r * 0.78), Vector2(r * 0.35, r * 1.02), Vector2(-r * 0.30, r * 0.80)]), 5, true)
+	var gt := P.glove_tone
+	Pencil.part(self, fist, gt, 0.10 if dark else 0.5, sd + 2.0, Vector2.ZERO, ax, Vector2(-0.6, -0.8), r * 0.5, 2.9)
+	# thumb mitt
+	var th_side := -1.0 if i == 0 else 1.0
+	if not P.front:
+		th_side = -th_side
+	var thumb := Pencil.smooth(PackedVector2Array([Vector2(-r * 0.15, th_side * r * 0.72), Vector2(r * 0.35, th_side * r * 1.06), Vector2(r * 0.80, th_side * r * 0.98), Vector2(r * 0.70, th_side * r * 0.66), Vector2(r * 0.20, th_side * r * 0.60)]), 4, true)
+	Pencil.part(self, thumb, gt + 0.02, 0.1 if dark else 0.4, sd + 3.0, Vector2.ZERO, ax, Vector2(-0.6, -0.8), 6.0, 2.4)
+	# glossy leather: paper-coloured highlight streaks on the lit side, seam lines
+	var hi := Color(0.97, 0.95, 0.9, 0.85 if dark else 0.45)
+	draw_polyline(Pencil.smooth(PackedVector2Array([Vector2(r * 0.02, -r * 0.66), Vector2(r * 0.40, -r * 0.84), Vector2(r * 0.80, -r * 0.62)]), 4, false), hi, 3.2, true)
+	draw_polyline(Pencil.smooth(PackedVector2Array([Vector2(r * 0.10, -r * 0.45), Vector2(r * 0.42, -r * 0.58), Vector2(r * 0.66, -r * 0.40)]), 4, false), Color(hi.r, hi.g, hi.b, hi.a * 0.55), 2.0, true)
+	for j in 3:
+		var y := lerpf(-r * 0.45, r * 0.5, float(j) / 2.0)
+		Pencil.curve(self, PackedVector2Array([Vector2(r * 0.62, y - 7.0), Vector2(r * 0.90, y), Vector2(r * 0.62, y + 7.0)]), 1.4, sd + 5.0 + j, 0.5 if not dark else 0.0, 0.5, Color(0.8, 0.78, 0.72) if dark else Pencil.GRAPHITE)
+	Pencil.curve(self, PackedVector2Array([Vector2(-r * 0.15, -r * 0.55), Vector2(-r * 0.15, 0.0), Vector2(-r * 0.15, r * 0.55)]), 2.0, sd + 9.0, 0.7, 0.4, Color(0.8, 0.78, 0.72) if dark else Pencil.GRAPHITE)
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
 # ------------------------------------------------------------------ tattoos (graphite ink, follow the limbs)
 
 ## Tapered, curved "tribal blade" from a to b bulging sideways by `bend`.
-func _blade(a: Vector2, b: Vector2, bend: float, width: float, alpha: float = 0.95) -> void:
+func _blade(a: Vector2, b: Vector2, bend: float, width: float, alpha: float = 0.88) -> void:
 	var n := 7
 	var d := b - a
 	var nrm := Vector2(-d.y, d.x).normalized()
@@ -377,7 +492,7 @@ func _blade(a: Vector2, b: Vector2, bend: float, width: float, alpha: float = 0.
 	for i in n + 1:
 		var u := float(i) / float(n)
 		var c := a + d * u + nrm * sin(u * PI) * bend
-		var wd := width * 1.45 * sin(minf(u * 1.15, 1.0) * PI) * (1.0 - u * 0.3)
+		var wd := width * 0.95 * sin(minf(u * 1.15, 1.0) * PI) * (1.0 - u * 0.3)
 		left.append(c + nrm * wd * 0.5)
 		right.append(c - nrm * wd * 0.5)
 	right.reverse()
@@ -428,40 +543,6 @@ func _draw_chest_tattoos() -> void:
 		var b := _xf * Vector2(sgn * cw * 0.74, 28.0)
 		_blade(a, b, -sgn * 9.0, 16.0, 0.9)
 		_blade(_xf * Vector2(sgn * cw * 0.30, 66.0), _xf * Vector2(sgn * cw * 0.82, 54.0), -sgn * 8.0, 12.0, 0.88)
-
-func _draw_glove(i: int, c: Vector2, ang: float, r: float) -> void:
-	var P := params
-	var sd := P.seed_v + 200.0 + float(i) * 3.0
-	var tone := P.glove_tone + cond.wear * 0.05
-	draw_set_transform(c, ang + pose.glove_roll[i], Vector2.ONE)
-	var ax := Vector2(1, 0)
-	# cuff
-	var cl := 1.75 if P.wraps else 1.15
-	var cuff := PackedVector2Array([Vector2(-r * cl, -r * 0.62), Vector2(-r * 0.25, -r * 0.7), Vector2(-r * 0.25, r * 0.7), Vector2(-r * cl, r * 0.62)])
-	Pencil.part(self, cuff, 0.10, 0.3, sd, Vector2.ZERO, ax, Vector2(-0.7, -0.7), 5.0, 2.2)
-	if P.wraps:                                           # layered tape bands
-		for j in 6:
-			var wx := -r * (0.38 + 0.23 * float(j))
-			Pencil.curve(self, PackedVector2Array([Vector2(wx, -r * 0.66), Vector2(wx - 5.0, 0.0), Vector2(wx + 2.0, r * 0.66)]), 1.6, sd + 10.0 + float(j), 0.75, 0.6)
-	for j in 3:
-		Pencil.stroke(self, Vector2(-r * (0.95 - 0.25 * float(j)), -r * 0.66), Vector2(-r * (0.95 - 0.25 * float(j)), r * 0.66), 1.3, sd + 1.0 + j, 0.55, 0.4)
-	# fist body
-	var fist := Pencil.smooth(PackedVector2Array([
-		Vector2(-r * 0.25, -r * 0.82), Vector2(r * 0.45, -r * 1.0), Vector2(r * 1.05, -r * 0.55), Vector2(r * 1.15, r * 0.1),
-		Vector2(r * 0.90, r * 0.78), Vector2(r * 0.3, r * 1.0), Vector2(-r * 0.25, r * 0.82)]), 4, true)
-	Pencil.part(self, fist, tone, 0.75, sd + 2.0, Vector2.ZERO, ax, Vector2(-0.6, -0.8), r * 0.5, 2.8)
-	# thumb
-	var th_side := -1.0 if i == 0 else 1.0
-	if not P.front:
-		th_side = -th_side
-	var thumb := Pencil.ellipse(Vector2(r * 0.2, th_side * r * 0.86), r * 0.46, r * 0.26, 0.2 * th_side, 12)
-	Pencil.part(self, thumb, tone + 0.05, 0.6, sd + 3.0, Vector2(r * 0.2, th_side * r * 0.86), ax, Vector2(-0.6, -0.8), 6.0, 2.2)
-	# knuckle seams + highlight
-	for j in 3:
-		var y := lerpf(-r * 0.5, r * 0.5, float(j) / 2.0)
-		Pencil.curve(self, PackedVector2Array([Vector2(r * 0.55, y - 6.0), Vector2(r * 0.8, y), Vector2(r * 0.55, y + 6.0)]), 1.5, sd + 5.0 + j, 0.55, 0.5)
-	Pencil.curve(self, PackedVector2Array([Vector2(r * 0.1, -r * 0.62), Vector2(r * 0.55, -r * 0.78), Vector2(r * 0.9, -r * 0.5)]), 1.2, sd + 8.0, 0.35, 0.5)
-	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 func _update_trail() -> void:
 	for i in 2:

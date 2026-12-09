@@ -102,9 +102,9 @@ func _paint(c: CanvasItem) -> void:
 
 func _crowd(c: CanvasItem) -> void:
 	var rows := [
-		{"y": 250.0, "r": 34.0, "step": 62.0, "tone": 0.55},
-		{"y": 330.0, "r": 40.0, "step": 70.0, "tone": 0.40},
-		{"y": 420.0, "r": 48.0, "step": 82.0, "tone": 0.30},
+		{"y": 250.0, "r": 34.0, "step": 62.0, "tone": 0.74},
+		{"y": 330.0, "r": 40.0, "step": 70.0, "tone": 0.62},
+		{"y": 420.0, "r": 48.0, "step": 82.0, "tone": 0.50},
 	]
 	var ri := 0
 	for row in rows:
@@ -124,14 +124,16 @@ func _crowd(c: CanvasItem) -> void:
 			Pencil.part(c, head, float(row.tone) * 0.55 + Pencil.hash01(sd * 9.0) * 0.12, 0.6, sd + 0.2, p, Vector2(1, 0), Vector2(-0.7, -0.6), 7.0, 1.7)
 			if Pencil.hash01(sd * 4.0) > 0.45:            # hair
 				Pencil.fill(c, PackedVector2Array([p + Vector2(-r * 0.85, -r * 0.1), p + Vector2(-r * 0.6, -r * 1.05), p + Vector2(r * 0.6, -r * 1.05), p + Vector2(r * 0.85, -r * 0.1), p + Vector2(0, -r * 0.5)]), 0.85, sd, p, Vector2(1, 0), true)
-			# crude face
-			c.draw_circle(p + Vector2(-r * 0.3, -r * 0.05), r * 0.07, Pencil.GRAPHITE)
-			c.draw_circle(p + Vector2(r * 0.3, -r * 0.05), r * 0.07, Pencil.GRAPHITE)
-			var open := Pencil.hash01(sd * 6.0) > 0.55
-			if open:
-				c.draw_circle(p + Vector2(0, r * 0.42), r * 0.2, Pencil.GRAPHITE)
-			else:
-				c.draw_line(p + Vector2(-r * 0.25, r * 0.42), p + Vector2(r * 0.25, r * 0.4), Pencil.GRAPHITE, 1.5)
+			# no cartoon faces: soft eye-socket / mouth shadows only (crowd is atmosphere, not characters)
+			var look := (Pencil.hash01(sd * 8.0) - 0.5) * r * 0.25
+			Pencil.soft_shadow(c, p + Vector2(-r * 0.30 + look, -r * 0.05), r * 0.24, r * 0.15, 0.0, 0.75, 0.95, sd + 1.0, p, Vector2(1, 0))
+			Pencil.soft_shadow(c, p + Vector2(r * 0.30 + look, -r * 0.05), r * 0.24, r * 0.15, 0.0, 0.75, 0.95, sd + 2.0, p, Vector2(1, 0))
+			if Pencil.hash01(sd * 6.0) > 0.55:                                   # shouting: dark open mouth
+				Pencil.soft_shadow(c, p + Vector2(look, r * 0.45), r * 0.2, r * 0.22, 0.0, 0.9, 0.95, sd + 3.0, p, Vector2(1, 0))
+			if Pencil.hash01(sd * 11.0) > 0.78:                                  # a raised fist / arm, silhouetted
+				var arm := Pencil.capsule(p + Vector2(r * 1.2, r * 1.4), p + Vector2(r * 1.6, -r * 1.2), r * 0.32, r * 0.30, 5)
+				Pencil.part(c, arm, float(row.tone) + 0.2, 0.5, sd + 4.0, p, Vector2(0, -1), Vector2(-0.6, -0.8), 6.0, 1.6)
+				Pencil.part(c, Pencil.ellipse(p + Vector2(r * 1.62, -r * 1.35), r * 0.42, r * 0.42, 0.0, 10), float(row.tone) + 0.25, 0.5, sd + 5.0, p, Vector2(1, 0), Vector2(-0.6, -0.8), 6.0, 1.6)
 			x += float(row.step) * (0.9 + 0.2 * Pencil.hash01(sd * 2.0))
 			i += 1
 		ri += 1

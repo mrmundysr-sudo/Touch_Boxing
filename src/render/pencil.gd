@@ -84,6 +84,24 @@ static func capsule(a: Vector2, b: Vector2, ra: float, rb: float, cap: int = 6) 
 		pts.append(a + Vector2(cos(t), sin(t)) * ra)
 	return pts
 
+## Variable-radius tube along a path (muscular limbs). `radius_at(u)` is evaluated for u in 0..1 along the path.
+static func tube(path: PackedVector2Array, radius_at: Callable) -> PackedVector2Array:
+	var n := path.size()
+	var lens: Array[float] = [0.0]
+	for i in range(1, n):
+		lens.append(lens[i - 1] + path[i].distance_to(path[i - 1]))
+	var total: float = maxf(lens[n - 1], 0.001)
+	var left := PackedVector2Array()
+	var right := PackedVector2Array()
+	for i in n:
+		var t := (path[mini(i + 1, n - 1)] - path[maxi(i - 1, 0)])
+		var nn := Vector2(-t.y, t.x).normalized()
+		var r: float = radius_at.call(lens[i] / total)
+		left.append(path[i] + nn * r)
+		right.append(path[i] - nn * r)
+	right.reverse()
+	return left + right
+
 static func translate_poly(p: PackedVector2Array, off: Vector2) -> PackedVector2Array:
 	var out := PackedVector2Array()
 	out.resize(p.size())
@@ -117,6 +135,100 @@ static func fill(ci: CanvasItem, pts: PackedVector2Array, tone: float, seed_v: f
 	var col := Color(clampf(tone, 0.0, 1.0), fposmod(seed_v, 1.0), tint, 1.0 if opaque else clampf(alpha, 0.02, 0.98))
 	ci.draw_colored_polygon(pts, col, uvs)
 
+
+## Outward unit normals of a closed polygon's vertices (smooth, averaged from both edges).
+static func vertex_normals(pts: PackedVector2Array) -> PackedVector2Array:
+	var n := pts.size()
+	var out := PackedVector2Array()
+	out.resize(n)
+	var area := 0.0
+	for i in n:
+		var a := pts[i]
+		var b := pts[(i + 1) % n]
+		area += a.x * b.y - b.x * a.y
+	var sgn := 1.0 if area > 0.0 else -1.0
+	for i in n:
+		var d := pts[(i + 1) % n] - pts[(i - 1 + n) % n]
+		var nn := Vector2(d.y, -d.x) * sgn
+		out[i] = nn.normalized() if nn.length() > 0.0001 else Vector2.UP
+	return out
+
+## 0 (fully lit) .. 1 (core shadow) for a surface normal.
+static func shadow_of(nrm: Vector2, light: Vector2) -> float:
+	var s := nrm.dot(light.normalized())          # +1 facing the light
+	return pow(clampf(0.5 - 0.62 * s, 0.0, 1.0), 1.25)
+
+## Form-shaded fill: the tone varies smoothly from lit side to shadow side, so the GPU hatching thickens into
+## cross-hatching exactly where the surface turns away from the light (like a real pencil rendering).
+static func form_fill(ci: CanvasItem, pts: PackedVector2Array, tone: float, shade: float, seed_v: float, origin: Vector2, axis: Vector2,
+		light: Vector2, tint: float = 0.0) -> void:
+	var n := pts.size()
+	if n < 3 or Geometry2D.triangulate_polygon(pts).is_empty():
+		return
+	var nrm := vertex_normals(pts)
+	var uvs := PackedVector2Array()
+	uvs.resize(n)
+	var cols := PackedColorArray()
+	cols.resize(n)
+	var ay := Vector2(-axis.y, axis.x)
+	var g := fposmod(seed_v, 1.0)
+	for i in n:
+		var d := pts[i] - origin
+		uvs[i] = Vector2(100.0 + d.dot(axis) * 0.01, d.dot(ay) * 0.01)
+		var sh := shadow_of(nrm[i], light)
+		cols[i] = Color(clampf(tone * (0.30 + 0.70 * sh) + shade * 1.25 * sh * sh, 0.0, 1.0), g, tint, 1.0)
+	ci.draw_polygon(pts, cols, uvs)
+
+## Contour line with weight that swells on the shadow side and thins toward the light (three width buckets
+## = three draw calls). Double-stroked and jittered so it still "boils".
+static func contour(ci: CanvasItem, pts: PackedVector2Array, w: float, seed_v: float, light: Vector2, amp: float = 1.0,
+		col: Color = GRAPHITE, closed: bool = true) -> void:
+	var n := pts.size()
+	if n < 2:
+		return
+	var nrm := vertex_normals(pts)
+	var j := PackedVector2Array()
+	j.resize(n)
+	for i in n:
+		j[i] = pts[i] + jit(i, seed_v, amp)
+	var widths := [w * 0.55, w * 0.95, w * 1.55]
+	var segs := n if closed else n - 1
+	var run := PackedVector2Array()
+	var cur := -1
+	for i in segs:
+		var sh := shadow_of(nrm[i], light)
+		var bk: int = 0 if sh < 0.30 else (1 if sh < 0.62 else 2)
+		if bk != cur:
+			if run.size() >= 2:
+				ci.draw_polyline(run, col, widths[cur], true)
+			run = PackedVector2Array([j[i]])
+			cur = bk
+		run.append(j[(i + 1) % n])
+	if run.size() >= 2:
+		ci.draw_polyline(run, col, widths[cur], true)
+	# faint second pass: loose, offset, thin (hand-drawn re-stroke). Polyline, not multiline: CanvasGroup drops multilines.
+	var loose := PackedVector2Array()
+	loose.resize(n + (1 if closed else 0))
+	for i in n:
+		loose[i] = pts[i] + jit(i + 101, seed_v + 3.7, amp * 0.9)
+	if closed:
+		loose[n] = loose[0]
+	ci.draw_polyline(loose, Color(col.r, col.g, col.b, col.a * 0.38), w * 0.45, true)
+
+## Soft pencil shadow: ink-only fan, alpha fading from `center_alpha` to 0 at the rim (no hard edge).
+static func soft_shadow(ci: CanvasItem, c: Vector2, rx: float, ry: float, rot: float, center_alpha: float, tone: float, seed_v: float, origin: Vector2, axis: Vector2) -> void:
+	var rim := ellipse(c, rx, ry, rot, 14)
+	var ay := Vector2(-axis.y, axis.x)
+	var g := fposmod(seed_v, 1.0)
+	var uv_c := Vector2(100.0 + (c - origin).dot(axis) * 0.01, (c - origin).dot(ay) * 0.01)
+	for i in 14:
+		var a := rim[i]
+		var b := rim[(i + 1) % 14]
+		var tri := PackedVector2Array([c, a, b])
+		var cols := PackedColorArray([Color(tone, g, 0.0, center_alpha), Color(tone, g, 0.0, 0.02), Color(tone, g, 0.0, 0.02)])
+		var uvs := PackedVector2Array([uv_c, Vector2(100.0 + (a - origin).dot(axis) * 0.01, (a - origin).dot(ay) * 0.01), Vector2(100.0 + (b - origin).dot(axis) * 0.01, (b - origin).dot(ay) * 0.01)])
+		ci.draw_polygon(tri, cols, uvs)
+
 static func outline(ci: CanvasItem, pts: PackedVector2Array, w: float = 2.4, seed_v: float = 0.0, amp: float = 1.1,
 		col: Color = GRAPHITE, closed: bool = true, double: bool = true) -> void:
 	var n := pts.size()
@@ -139,16 +251,15 @@ static func outline(ci: CanvasItem, pts: PackedVector2Array, w: float = 2.4, see
 		ci.draw_polyline(b, Color(col.r, col.g, col.b, col.a * 0.5), w * 0.55, true)
 
 ## Complete shaded body part: base hatch, a shadow crescent on the side away from the light, outline.
+static var light: Vector2 = Vector2(-0.55, -0.83)      # toward the key light (up-left)
+
 static func part(ci: CanvasItem, pts: PackedVector2Array, tone: float, shade: float, seed_v: float, origin: Vector2, axis: Vector2,
-		light: Vector2 = Vector2(-0.7, -0.7), shade_off: float = 14.0, line_w: float = 2.4, tint: float = 0.0, extra_alpha: float = 1.0) -> void:
-	fill(ci, pts, tone, seed_v, origin, axis, true, 1.0, tint)
-	if shade > 0.02:
-		var shifted := translate_poly(pts, light * shade_off)
-		var res := Geometry2D.clip_polygons(pts, shifted)
-		for poly in res:
-			if poly.size() >= 3:
-				fill(ci, poly, shade, seed_v + 0.31, origin, axis, false, 0.85)
-	outline(ci, pts, line_w, seed_v)
+		light_dir: Vector2 = Vector2(-0.7, -0.7), shade_off: float = 14.0, line_w: float = 2.4, tint: float = 0.0, extra_alpha: float = 1.0) -> void:
+	var L := light_dir.normalized() if light_dir.length() > 0.01 else light
+	# the key light is global; callers' direction only nudges it
+	L = (light + L * 0.35).normalized()
+	form_fill(ci, pts, tone, shade, seed_v, origin, axis, L, tint)
+	contour(ci, pts, line_w, seed_v, L)
 
 ## A single wobbly graphite stroke.
 static func stroke(ci: CanvasItem, a: Vector2, b: Vector2, w: float = 2.0, seed_v: float = 0.0, alpha: float = 0.9, amp: float = 1.2) -> void:
@@ -175,7 +286,8 @@ static func hatch_patch(ci: CanvasItem, center: Vector2, half: Vector2, ang: flo
 		var b := center + off + d * half.x * len_k
 		segs.append(a + jit(i, seed_v, 0.7))
 		segs.append(b + jit(i + 50, seed_v, 0.7))
-	ci.draw_multiline(segs, Color(col.r, col.g, col.b, alpha), w, true)
+	for k in range(0, segs.size(), 2):                  # draw_line, not draw_multiline: multilines vanish inside a CanvasGroup
+		ci.draw_line(segs[k], segs[k + 1], Color(col.r, col.g, col.b, alpha), w, true)
 
 static func dot_cloud(ci: CanvasItem, center: Vector2, rx: float, ry: float, count: int, seed_v: float, alpha: float = 0.6) -> void:
 	for i in count:

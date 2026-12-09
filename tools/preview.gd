@@ -13,7 +13,7 @@ func _ready() -> void:
 	ply = CharacterView.new()
 	add_child(ply)
 	ply.setup(CharacterParams.player(), true, 3)
-	ply.opacity = 0.62
+	ply.opacity = 0.72
 	ply.position = Vector2(400, 395)
 	opp.foe = ply
 	ply.foe = opp

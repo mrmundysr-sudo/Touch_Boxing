@@ -52,7 +52,7 @@ func _ready() -> void:
 	ply_view = CharacterView.new()
 	world.add_child(ply_view)
 	ply_view.setup(CharacterParams.player(), true, 12)
-	ply_view.opacity = 0.62
+	ply_view.opacity = 0.72
 	ply_view.position = PLY_NECK
 	ply_view.scale = Vector2.ONE * FIGHTER_SCALE
 	ply_view.foe = opp_view
@@ -69,6 +69,17 @@ func _ready() -> void:
 	add_child(keys)
 	for src in [touch, keys]:
 		src.game_action.connect(_on_action)
+	# --- paper tooth + vignette (multiply), above the world and gloves, below the HUD
+	var paper_layer := CanvasLayer.new()
+	paper_layer.layer = 5
+	add_child(paper_layer)
+	var paper := ColorRect.new()
+	paper.set_anchors_preset(Control.PRESET_FULL_RECT)
+	paper.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var pm := ShaderMaterial.new()
+	pm.shader = load("res://shaders/paper_overlay.gdshader")
+	paper.material = pm
+	paper_layer.add_child(paper)
 	# --- HUD
 	hud = HUD.new()
 	add_child(hud)
