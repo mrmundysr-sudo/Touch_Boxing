@@ -32,6 +32,7 @@ var _slow_until: float = 0.0
 var _paused: bool = false
 var _frame_ms_accum: float = 0.0
 var _frames: int = 0
+var _fast_forward: int = 1
 
 func _ready() -> void:
 	GameSettings.load_settings()
@@ -85,6 +86,8 @@ func _ready() -> void:
 	match_mgr.banner.connect(_on_banner)
 	match_mgr.match_finished.connect(_on_match_finished)
 	audio.start_ambience()
+	if OS.get_environment("TB_SPEED").is_valid_int():
+		_fast_forward = clampi(int(OS.get_environment("TB_SPEED")), 1, 20)
 	if OS.get_environment("TB_BOT") == "skilled":      # dev/validation only: let a scripted bot play
 		debug_bot = Bots.Skilled.new(match_mgr.combat, 0.3, 4, 0.1)
 	get_viewport().size_changed.connect(_layout)
@@ -134,9 +137,10 @@ func _process(real_dt: float) -> void:
 		_timescale = move_toward(_timescale, 1.0, real_dt * 1.2)
 	var sdt := dt * _timescale
 	if not _paused:
-		if debug_bot != null:
-			debug_bot.update(sdt)
-		match_mgr.update(sdt)
+		for _i in _fast_forward:                        # dev/validation only (TB_SPEED); 1 in normal play
+			if debug_bot != null:
+				debug_bot.update(sdt)
+			match_mgr.update(sdt)
 	var c := match_mgr.combat
 	ply_view.update_view(sdt if not _paused else 0.0, c.snapshot(0))
 	opp_view.update_view(sdt if not _paused else 0.0, c.snapshot(1))

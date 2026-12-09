@@ -54,7 +54,8 @@ func touch_move(idx: int, pos: Vector2, _t: float) -> void:
 		return
 	var tc: Dictionary = _touches[idx]
 	tc.pos = pos
-	if tc.fired:
+	# a finger consumed by the block may still swipe up for the special (once)
+	if tc.fired and not (tc.get("guard", false) and not tc.get("special", false)):
 		return
 	var d: Vector2 = pos - tc.start
 	if d.length() < SWIPE_MIN:
@@ -67,6 +68,7 @@ func touch_move(idx: int, pos: Vector2, _t: float) -> void:
 				_fire(GameAction.Type.SPECIAL, GameAction.Side.RIGHT)
 				for k in _touches:
 					_touches[k].fired = true
+					_touches[k].special = true
 			else:
 				_fire(GameAction.Type.UPPERCUT, g)
 		elif d.x * float(g) < 0.0 and absf(d.x) > absf(d.y) * 0.6:      # toward the middle of the screen
@@ -119,6 +121,8 @@ func tick(t: float) -> void:
 		guard_active = true
 		l.fired = true
 		r.fired = true
+		l.guard = true
+		r.guard = true
 		action.emit(GameAction.make(GameAction.Type.GUARD, 0, true))
 
 func _fire(type: int, side: int) -> void:

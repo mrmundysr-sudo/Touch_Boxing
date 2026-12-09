@@ -548,3 +548,78 @@ func test_knockdown_pauses_round_clock_and_resumes() -> void:
 	for i in int(6.0 / DT):
 		m.update(DT)
 	check(m.state == MatchManager.State.FIGHT and not m.combat.locked, "fight resumes after fighter rises")
+
+# ---------------------------------------------------------------- touch gestures (pure logic)
+
+func _gesture(steps: Callable) -> Array:
+	var g := GestureRecognizer.new()
+	var out: Array = []
+	g.action.connect(func(a): out.append(a))
+	steps.call(g)
+	return out
+
+func _has(out: Array, type: int, side: int, pressed = null) -> bool:
+	for a in out:
+		if a.type == type and a.side == side and (pressed == null or a.pressed == pressed):
+			return true
+	return false
+
+func test_touch_gestures() -> void:
+	var L := Vector2(130, 590)
+	var R := Vector2(1150, 590)
+	var out := _gesture(func(g): g.touch_down(0, L, 0.0); g.touch_up(0, L, 0.1))
+	check(_has(out, GameAction.Type.JAB, GameAction.Side.LEFT), "touch: tap left glove = left jab")
+	out = _gesture(func(g): g.touch_down(0, R, 0.0); g.touch_up(0, R, 0.1))
+	check(_has(out, GameAction.Type.JAB, GameAction.Side.RIGHT), "touch: tap right glove = right jab")
+	out = _gesture(func(g): g.touch_down(0, L, 0.0); g.touch_move(0, L + Vector2(90, 0), 0.08); g.touch_up(0, L + Vector2(90, 0), 0.1))
+	check(_has(out, GameAction.Type.HOOK, GameAction.Side.LEFT), "touch: inward swipe from left glove = hook")
+	out = _gesture(func(g): g.touch_down(0, R, 0.0); g.touch_move(0, R + Vector2(-90, 0), 0.08); g.touch_up(0, R + Vector2(-90, 0), 0.1))
+	check(_has(out, GameAction.Type.HOOK, GameAction.Side.RIGHT), "touch: inward swipe from right glove = hook")
+	out = _gesture(func(g): g.touch_down(0, L, 0.0); g.touch_move(0, L + Vector2(0, -90), 0.08); g.touch_up(0, L + Vector2(0, -90), 0.1))
+	check(_has(out, GameAction.Type.UPPERCUT, GameAction.Side.LEFT), "touch: swipe up from glove = uppercut")
+	var mid := Vector2(640, 400)
+	out = _gesture(func(g): g.touch_down(0, mid, 0.0); g.touch_move(0, mid + Vector2(-100, 0), 0.08); g.touch_up(0, mid + Vector2(-100, 0), 0.1))
+	check(_has(out, GameAction.Type.DODGE, GameAction.Side.LEFT), "touch: swipe left outside gloves = dodge left")
+	out = _gesture(func(g): g.touch_down(0, mid, 0.0); g.touch_move(0, mid + Vector2(100, 0), 0.08); g.touch_up(0, mid + Vector2(100, 0), 0.1))
+	check(_has(out, GameAction.Type.DODGE, GameAction.Side.RIGHT), "touch: swipe right outside gloves = dodge right")
+	out = _gesture(func(g): g.touch_down(0, mid, 0.0); g.touch_move(0, mid + Vector2(0, 100), 0.08); g.touch_up(0, mid + Vector2(0, 100), 0.1))
+	check(_has(out, GameAction.Type.DUCK, GameAction.Side.NONE), "touch: swipe down outside gloves = duck")
+	out = _gesture(func(g): g.touch_down(0, L, 0.0); g.touch_down(1, R, 0.02); g.tick(0.3))
+	check(_has(out, GameAction.Type.GUARD, GameAction.Side.NONE, true), "touch: hold both gloves = block starts")
+	out = _gesture(func(g): g.touch_down(0, L, 0.0); g.touch_down(1, R, 0.02); g.tick(0.3); g.touch_up(0, L, 0.5))
+	check(_has(out, GameAction.Type.GUARD, GameAction.Side.NONE, false), "touch: releasing a glove ends block")
+	out = _gesture(func(g): g.touch_down(0, L, 0.0); g.touch_down(1, R, 0.02); g.tick(0.3); g.touch_move(0, L + Vector2(0, -100), 0.4))
+	check(_has(out, GameAction.Type.SPECIAL, GameAction.Side.RIGHT), "touch: swipe up while both held = special")
+	out = _gesture(func(g): g.enabled = false; g.touch_down(0, L, 0.0); g.touch_up(0, L, 0.1))
+	check(out.is_empty(), "touch: disabled recognizer emits nothing")
+
+# ---------------------------------------------------------------- visual damage / fatigue
+
+func test_visual_condition() -> void:
+	var v := VisualCondition.new(3)
+	for i in 60:
+		v.update(0.05, 1.0, 1.0)
+	check(v.wear < 0.05 and v.fatigue < 0.05, "visual: fresh fighter is clean and rested")
+	for i in 80:
+		v.update(0.05, 0.3, 1.0)
+	check(v.wear > 0.4, "visual: low health raises wear", str(v.wear))
+	check(v.fatigue < 0.15, "visual: wear is independent of fatigue", str(v.fatigue))
+	var w1 := v.wear
+	for i in 80:
+		v.update(0.05, 1.0, 0.1)
+	check(v.fatigue > 0.5, "visual: low stamina raises fatigue", str(v.fatigue))
+	check(v.wear < w1, "visual: wear fades when health recovers", "%f -> %f" % [w1, v.wear])
+	var f1 := v.fatigue
+	for i in 200:
+		v.update(0.05, 1.0, 1.0)
+	check(v.fatigue < f1 * 0.5, "visual: fatigue fades with stamina recovery")
+	var h := VisualCondition.new(4)
+	h.register_hit(0, 1, 12.0, true)
+	check(h.region("eye_r") + h.region("eye_l") + h.region("cheek_r") + h.region("cheek_l") + h.region("jaw") + h.region("brow_r") + h.region("brow_l") >= 0.0, "visual: hit registers without error")
+
+func test_main_scene_loads() -> void:
+	var ps: PackedScene = load("res://main.tscn")
+	check(ps != null, "main scene resource loads")
+	var n := ps.instantiate()
+	check(n != null and n.get_script() != null, "main scene instantiates with its script")
+	n.free()
