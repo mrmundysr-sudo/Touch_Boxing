@@ -58,6 +58,14 @@ var tattoos: bool = false             # tribal blades on shoulders/chest + skull
 var wraps: bool = false               # hand wraps under the gloves
 var glove_tone: float = 0.42
 var seed_v: float = 0.31
+# --- colour (watercolour washes under the pencil; indices are Pencil.W_*)
+var skin_wash: int = 1
+var trunks_wash: int = 3
+var band_wash: int = 0
+var stripe_wash: int = 0
+var glove_wash: int = 5
+var cuff_wash: int = 0
+var hair_wash: int = 14
 var line_w: float = 2.4
 
 static func opponent() -> CharacterParams:
@@ -107,9 +115,16 @@ static func opponent() -> CharacterParams:
 	p.trunk_stripe = true
 	p.band_tone = 0.78
 	p.scars = [{"p": Vector2(-0.46, -0.30), "a": 1.95, "len": 22.0}, {"p": Vector2(0.62, 0.30), "a": -0.7, "len": 10.0}]
-	p.skin_tone = 0.34
-	p.trunks_tone = 0.82
-	p.glove_tone = 1.0
+	p.skin_tone = 0.30
+	p.trunks_tone = 0.40
+	p.glove_tone = 0.66
+	p.skin_wash = Pencil.W_SKIN_BRUNO
+	p.trunks_wash = Pencil.W_CRIMSON
+	p.band_wash = Pencil.W_NONE
+	p.stripe_wash = Pencil.W_GOLD
+	p.glove_wash = Pencil.W_GLOVE_BLACK
+	p.cuff_wash = Pencil.W_GOLD
+	p.hair_wash = Pencil.W_HAIR
 	p.seed_v = 0.13
 	return p
 
@@ -150,8 +165,15 @@ static func player() -> CharacterParams:
 	p.eye_size = 0.5
 	p.hair = "spiky"
 	p.scars = []
-	p.skin_tone = 0.30
-	p.trunks_tone = 0.7
-	p.glove_tone = 0.62
+	p.skin_tone = 0.24
+	p.trunks_tone = 0.36
+	p.glove_tone = 0.30
+	p.band_tone = 0.06
+	p.skin_wash = Pencil.W_SKIN_KID
+	p.trunks_wash = Pencil.W_BLUE
+	p.band_wash = Pencil.W_ROPE_WHITE
+	p.glove_wash = Pencil.W_GLOVE_RED
+	p.cuff_wash = Pencil.W_ROPE_WHITE
+	p.hair_wash = Pencil.W_HAIR
 	p.seed_v = 0.57
 	return p

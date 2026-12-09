@@ -194,10 +194,16 @@ func _text(c: Control, s: String, pos: Vector2, size: int, col: Color, outline: 
 		c.draw_string_outline(font, pos, s, align, width, size, maxi(4, size / 7), outline)
 	c.draw_string(font, pos, s, align, width, size, col)
 
+## Soft drop shadow that lifts HUD cards off the busy arena.
+func _drop(c: Control, r: Rect2, off: float = 5.0) -> void:
+	c.draw_rect(Rect2(r.position + Vector2(off, off), r.size), Color(0.02, 0.02, 0.06, 0.28))
+	c.draw_rect(Rect2(r.position + Vector2(off * 0.5, off * 0.5), r.size), Color(0.02, 0.02, 0.06, 0.22))
+
 func _bar(c: Control, r: Rect2, v: float, trail: float, flip: bool, colored: bool, base_col: Color, flash: float) -> void:
-	var paper := Color(0.97, 0.95, 0.89, 0.92)
+	var paper := Color(0.97, 0.95, 0.89, 0.96)
+	_drop(c, r, 4.0)
 	c.draw_rect(r, paper)
-	c.draw_rect(Rect2(r.position + Vector2(3, 3), r.size - Vector2(6, 6)), Color(0.1, 0.1, 0.12, 0.88))
+	c.draw_rect(Rect2(r.position + Vector2(3, 3), r.size - Vector2(6, 6)), Color(0.09, 0.09, 0.14, 0.92))
 	var inner := r.grow(-3.0)
 	var fw := inner.size.x * clampf(v, 0.0, 1.0)
 	var tw := inner.size.x * clampf(trail, 0.0, 1.0)
@@ -213,29 +219,36 @@ func _bar(c: Control, r: Rect2, v: float, trail: float, flip: bool, colored: boo
 		else:
 			t2.position.x = inner.position.x + fw
 			t2.size.x = tw - fw
-		c.draw_rect(t2, Color(0.97, 0.95, 0.89, 0.9))
-	if colored:
-		# static ramp along the bar, shown only where health remains
-		var step := 8.0
-		var x := fr.position.x
-		while x < fr.end.x:
-			var seg_w := minf(step, fr.end.x - x)
-			var u := (x - inner.position.x) / inner.size.x
-			if flip:
-				u = 1.0 - u
-			var col := _ramp(u)
-			c.draw_rect(Rect2(x, fr.position.y, seg_w, fr.size.y), Color(col.r, col.g, col.b, 0.55))
-			_hatch_rect(c, Rect2(x, fr.position.y, seg_w, fr.size.y), Color(col.r * 0.8, col.g * 0.8, col.b * 0.8, 0.95), 6.0, 2.2)
-			x += step
-	else:
-		c.draw_rect(fr, Color(base_col.r, base_col.g, base_col.b, 0.55))
-		_hatch_rect(c, fr, Color(base_col.r * 0.7, base_col.g * 0.7, base_col.b * 0.7, 0.95), 6.0, 2.0)
+		c.draw_rect(t2, Color(0.96, 0.78, 0.62, 0.95))          # recent damage: pale warm "bruise" trail
+	# one colour for the whole fill (by how much is LEFT), coloured-pencil body + glossy enamel highlight
+	var col := _ramp(clampf(v, 0.0, 1.0)) if colored else base_col
+	if fr.size.x > 0.5:
+		var lo := Color(col.r * 0.62, col.g * 0.62, col.b * 0.62)
+		var hi := col.lerp(Color(1, 1, 1), 0.18)
+		var p := PackedVector2Array([fr.position, Vector2(fr.end.x, fr.position.y), fr.end, Vector2(fr.position.x, fr.end.y)])
+		c.draw_polygon(p, PackedColorArray([hi, hi, lo, lo]))
+		_hatch_rect(c, fr, Color(lo.r * 0.8, lo.g * 0.8, lo.b * 0.8, 0.35), 5.0, 1.4)
+		var gl := Rect2(fr.position + Vector2(2, 2), Vector2(maxf(fr.size.x - 4.0, 0.0), fr.size.y * 0.30))
+		c.draw_rect(gl, Color(1, 1, 1, 0.32))
+	# segment ticks (every 10%)
+	if inner.size.x > 200.0:
+		for k in range(1, 10):
+			var tx := inner.position.x + inner.size.x * float(k) / 10.0
+			c.draw_line(Vector2(tx, inner.position.y + inner.size.y * 0.55), Vector2(tx, inner.end.y), Color(0.05, 0.05, 0.1, 0.45), 2.0)
 	if flash > 0.0:
 		c.draw_rect(inner, Color(1, 1, 1, 0.5 * flash))
 	Pencil.outline(c, PackedVector2Array([r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y)]), 3.2, 0.5, 1.2)
 
 func _portrait(c: Control, fid: int, rect: Rect2) -> void:
-	c.draw_rect(rect, Color(0.95, 0.92, 0.85, 0.96))
+	_drop(c, rect, 6.0)
+	# corner-coloured card (blue corner = Kid, red corner = Bruno) with a spotlight behind the head
+	var accent := Color(0.22, 0.36, 0.66) if fid == 0 else Color(0.62, 0.16, 0.14)
+	var deep := Color(accent.r * 0.35, accent.g * 0.35, accent.b * 0.4)
+	var rp := PackedVector2Array([rect.position, Vector2(rect.end.x, rect.position.y), rect.end, Vector2(rect.position.x, rect.end.y)])
+	c.draw_polygon(rp, PackedColorArray([accent, accent, deep, deep]))
+	var ctr0 := rect.get_center() + Vector2(0, -6)
+	for k in 6:
+		c.draw_circle(ctr0, rect.size.x * (0.48 - 0.06 * float(k)), Color(1.0, 0.95, 0.82, 0.07))
 	var v: CharacterView = _views[fid]
 	if v != null:
 		var k := 0.62 if fid == 0 else 0.60
@@ -249,6 +262,7 @@ func _portrait(c: Control, fid: int, rect: Rect2) -> void:
 
 func _slab(c: Control, r: Rect2, tilt: float = 0.0) -> void:
 	var pts := PackedVector2Array([r.position, Vector2(r.end.x, r.position.y + tilt), r.end, Vector2(r.position.x, r.end.y - tilt)])
+	c.draw_colored_polygon(Pencil.translate_poly(pts, Vector2(6, 6)), Color(0.02, 0.02, 0.06, 0.3))
 	c.draw_colored_polygon(pts, Color(0.97, 0.95, 0.89, 0.96))
 	Pencil.fill(c, pts, 0.18, 0.4, r.position, Vector2(1, 0), false, 0.5)
 	Pencil.outline(c, pts, 3.4, 1.7, 1.3)

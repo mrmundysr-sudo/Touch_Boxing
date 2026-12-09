@@ -19,7 +19,9 @@ var opacity: float:
 	set(v):
 		_opacity = clampf(v, 0.05, 1.0)
 		if _group != null:
-			_group.modulate.a = _opacity
+			# self_modulate fades the composited group only. (modulate would be inherited into every child
+			# vertex colour, where the pencil shader reads alpha < 1 as "ink-only overlay" and drops the fills.)
+			_group.self_modulate.a = _opacity
 
 func setup(p: CharacterParams, use_group: bool, seed_v: int = 1) -> void:
 	params = p

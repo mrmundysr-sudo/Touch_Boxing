@@ -8,6 +8,26 @@ const PAPER := Color(0.945, 0.915, 0.86)
 const GRAPHITE := Color(0.12, 0.12, 0.14)
 const RED := Color(0.72, 0.16, 0.14)
 
+# Watercolour wash palette (indices into PAL[] in shaders/pencil.gdshader). Set Pencil.wash before drawing
+# opaque fills; 0 = bare paper. Overlays (alpha < 1) ignore it.
+const W_NONE := 0
+const W_SKIN_KID := 1
+const W_SKIN_BRUNO := 2
+const W_BLUE := 3
+const W_CRIMSON := 4
+const W_GLOVE_RED := 5
+const W_GLOVE_BLACK := 6
+const W_CANVAS := 7
+const W_ROPE_RED := 8
+const W_ROPE_BLUE := 9
+const W_ROPE_WHITE := 10
+const W_GOLD := 11
+const W_ARENA := 12
+const W_CROWD := 13
+const W_HAIR := 14
+const W_METAL := 15
+static var wash: int = 0
+
 static var boil_frame: int = 0
 static var _mat: ShaderMaterial
 
@@ -118,6 +138,19 @@ static func transform_poly(p: PackedVector2Array, xf: Transform2D) -> PackedVect
 
 # ------------------------------------------------------------------ drawing primitives
 
+## Blue channel packing: legacy red-pencil amount, or the current wash index for opaque fills.
+static func _bchan(tint: float, opaque: bool) -> float:
+	if opaque and wash > 0:
+		return 0.5 + (float(wash) + 0.5) / 32.0
+	return clampf(tint, 0.0, 1.0) * 0.49
+
+## Run `body` with `w` as the active wash, restoring the previous one afterwards.
+static func with_wash(w: int, body: Callable) -> void:
+	var prev := wash
+	wash = w
+	body.call()
+	wash = prev
+
 ## Fill a polygon with shader-generated hatching. tone: 0 bare paper .. 1 dense graphite.
 ## origin/axis define the part's own frame so hatching moves with the limb.
 ## opaque=false draws an ink-only overlay (bruises, shadow crescents) with alpha.
@@ -132,7 +165,7 @@ static func fill(ci: CanvasItem, pts: PackedVector2Array, tone: float, seed_v: f
 	for i in n:
 		var d := pts[i] - origin
 		uvs[i] = Vector2(100.0 + d.dot(axis) * 0.01, d.dot(ay) * 0.01)
-	var col := Color(clampf(tone, 0.0, 1.0), fposmod(seed_v, 1.0), tint, 1.0 if opaque else clampf(alpha, 0.02, 0.98))
+	var col := Color(clampf(tone, 0.0, 1.0), fposmod(seed_v, 1.0), _bchan(tint, opaque), 1.0 if opaque else clampf(alpha, 0.02, 0.98))
 	ci.draw_colored_polygon(pts, col, uvs)
 
 
@@ -172,11 +205,12 @@ static func form_fill(ci: CanvasItem, pts: PackedVector2Array, tone: float, shad
 	cols.resize(n)
 	var ay := Vector2(-axis.y, axis.x)
 	var g := fposmod(seed_v, 1.0)
+	var bc := _bchan(tint, true)
 	for i in n:
 		var d := pts[i] - origin
 		uvs[i] = Vector2(100.0 + d.dot(axis) * 0.01, d.dot(ay) * 0.01)
 		var sh := shadow_of(nrm[i], light)
-		cols[i] = Color(clampf(tone * (0.30 + 0.70 * sh) + shade * 1.25 * sh * sh, 0.0, 1.0), g, tint, 1.0)
+		cols[i] = Color(clampf(tone * (0.30 + 0.70 * sh) + shade * 1.25 * sh * sh, 0.0, 1.0), g, bc, 1.0)
 	ci.draw_polygon(pts, cols, uvs)
 
 ## Contour line with weight that swells on the shadow side and thins toward the light (three width buckets

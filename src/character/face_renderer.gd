@@ -56,6 +56,8 @@ static func draw_front(ci: CanvasItem, P: CharacterParams, cond: VisualCondition
 	var tone := P.skin_tone + (cond.tone_add() if cond != null else 0.0) * 0.6
 	var o := Vector2.ZERO
 	var ax := Vector2(1, 0)
+	var prev_wash := Pencil.wash
+	Pencil.wash = P.skin_wash
 	# ---- ears (behind skull)
 	for sgn in [-1, 1]:
 		var sl := "l" if sgn < 0 else "r"
@@ -97,7 +99,9 @@ static func draw_front(ci: CanvasItem, P: CharacterParams, cond: VisualCondition
 		for i in 8:                        # hairline back right to left
 			var u := float(i) / 7.0
 			hp.append(Vector2(lerpf(w * 0.95, -w * 0.95, u), -h * 0.45 + sin(u * PI) * 10.0))
-		Pencil.part(ci, hp, 0.82 + wear * 0.1, 0.9, sd + 6.0, Vector2(0, -h * 0.6), ax, Vector2(-0.7, -0.7), 10.0, 2.4)
+		Pencil.wash = P.hair_wash
+		Pencil.part(ci, hp, 0.74 + wear * 0.1, 0.9, sd + 6.0, Vector2(0, -h * 0.6), ax, Vector2(-0.7, -0.7), 10.0, 2.4)
+		Pencil.wash = P.skin_wash
 	if P.hair == "mohawk":
 		# shaved sides: faint stubble hatching on the temples
 		for sgn in [-1, 1]:
@@ -115,7 +119,9 @@ static func draw_front(ci: CanvasItem, P: CharacterParams, cond: VisualCondition
 			fin.append(Vector2(x0 + hgt * 0.20 + (Pencil.hash01(float(q) * 4.4) - 0.5) * w * 0.04, base_y - hgt))
 		fin.append(Vector2(w * 0.46, -h * 0.50))
 		fin.append(Vector2(0, -h * 0.44))
-		Pencil.part(ci, fin, 0.93, 0.9, sd + 6.0, Vector2(0, -h * 1.0), ax, Vector2(-0.7, -0.7), 8.0, 2.4)
+		Pencil.wash = P.hair_wash
+		Pencil.part(ci, fin, 0.80, 0.9, sd + 6.0, Vector2(0, -h * 1.0), ax, Vector2(-0.7, -0.7), 8.0, 2.4)
+		Pencil.wash = P.skin_wash
 		for i in 7:
 			var fx := lerpf(-w * 0.18, w * 0.2, float(i) / 6.0)
 			Pencil.stroke(ci, Vector2(fx, -h * 0.62), Vector2(fx + (float(i) - 3.0) * 2.5, -h * (1.1 + 0.08 * float(i % 3))), 1.2, sd + 9.0 + float(i), 0.55, 0.6, )
@@ -152,7 +158,9 @@ static func draw_front(ci: CanvasItem, P: CharacterParams, cond: VisualCondition
 			Pencil.stroke(ci, ec + Vector2(sgn * ew, 2), ec + Vector2(sgn * ew * 1.35, -3), 1.6, sd + sgn)
 		else:
 			var lens := Pencil.smooth(PackedVector2Array([ec + Vector2(-ew, 0), ec + Vector2(-ew * 0.5, -eh), ec + Vector2(ew * 0.5, -eh), ec + Vector2(ew, 0), ec + Vector2(ew * 0.5, eh * 0.8), ec + Vector2(-ew * 0.5, eh * 0.8)]), 4, true)
+			Pencil.wash = Pencil.W_NONE
 			Pencil.fill(ci, lens, 0.02, sd + sgn, ec, ax, true)
+			Pencil.wash = P.skin_wash
 			var pr := minf(eh * 1.0, ew * 0.52)
 			var pc := ec + Vector2(look.x * ew * 0.3, look.y * eh * 0.25 + eh * 0.05)
 			ci.draw_circle(pc, pr, Color(0.07, 0.07, 0.09))
@@ -174,7 +182,9 @@ static func draw_front(ci: CanvasItem, P: CharacterParams, cond: VisualCondition
 		var inner := Vector2(sgn * (ex - ew * 0.95), by + anger * h * 0.15 - brow_up * 4.0)
 		var bm := (outer + inner) * 0.5 + Vector2(0, -thick * 0.6)
 		var brow_poly := PackedVector2Array([outer + Vector2(0, -thick * 0.4), bm + Vector2(0, -thick), inner + Vector2(0, -thick * 0.9), inner + Vector2(0, thick * 0.7), bm + Vector2(0, thick * 0.4), outer + Vector2(0, thick * 0.6)])
+		Pencil.wash = P.hair_wash
 		Pencil.fill(ci, brow_poly, 0.72, sd + 7.0 + sgn, o, ax, true)
+		Pencil.wash = P.skin_wash
 		for q in 9:                                   # individual brow hairs sweeping up and outward
 			var uq := (float(q) + 0.5) / 9.0
 			var bp := inner.lerp(outer, uq) + Vector2(0, lerpf(thick * 0.2, -thick * 0.2, uq))
@@ -223,6 +233,7 @@ static func draw_front(ci: CanvasItem, P: CharacterParams, cond: VisualCondition
 		var upper := PackedVector2Array([Vector2(-mw, corner_y), Vector2(-mw * 0.55, my - 4 - teeth * 5), Vector2(0, my - 2 - teeth * 4), Vector2(mw * 0.55, my - 4 - teeth * 5), Vector2(mw, corner_y)])
 		var lower := PackedVector2Array([Vector2(mw * 0.85, corner_y + gap * 0.5), Vector2(mw * 0.4, my + gap), Vector2(0, my + gap + 4), Vector2(-mw * 0.4, my + gap), Vector2(-mw * 0.85, corner_y + gap * 0.5)])
 		var mouth_poly := Pencil.smooth(upper + lower, 4, true)
+		Pencil.wash = Pencil.W_NONE
 		Pencil.fill(ci, mouth_poly, 0.97, sd + 20.0, o, ax, true)
 		# teeth: upper row and lower row, bared when snarling
 		if teeth > 0.05 or mo > 0.3:
@@ -235,11 +246,13 @@ static func draw_front(ci: CanvasItem, P: CharacterParams, cond: VisualCondition
 				Pencil.stroke(ci, Vector2(tx, my - 3 - teeth * 3), Vector2(tx, my + gap * 0.5 - 1), 1.3, sd + 22.0 + i, 0.7, 0.3)
 			Pencil.stroke(ci, Vector2(-tw * 0.8, corner_y + gap * 0.3), Vector2(tw * 0.8, corner_y + gap * 0.3), 1.4, sd + 23.0, 0.6, 0.3)
 		Pencil.outline(ci, mouth_poly, 3.0 + lipb * 2.0, sd + 24.0, 0.6)
+		Pencil.wash = P.skin_wash
 	if lipb > 0.1:
 		Pencil.fill(ci, Pencil.ellipse(Vector2(0, my + 8), mw * 0.7, 9.0 + lipb * 6.0, 0.0, 12), 0.5, sd + 25.0, o, ax, false, 0.3 + lipb * 0.5, 1.0)
 	# chin crease
 	Pencil.curve(ci, PackedVector2Array([Vector2(-mw * 0.35, h * 0.86), Vector2(0, h * 0.89 + 2.0), Vector2(mw * 0.35, h * 0.86)]), 1.3, sd + 26.0, 0.4)
 	# ---- facial hair
+	Pencil.wash = P.hair_wash
 	if P.moustache:
 		var my0 := nose_y + 10.0
 		var mst := Pencil.smooth(PackedVector2Array([
@@ -256,6 +269,7 @@ static func draw_front(ci: CanvasItem, P: CharacterParams, cond: VisualCondition
 		for i in 5:
 			var gx := lerpf(-mw * 0.3, mw * 0.3, float(i) / 4.0)
 			Pencil.stroke(ci, Vector2(gx, gy + 4.0), Vector2(gx * 0.6, h * 1.05), 1.1, sd + 53.0 + float(i), 0.5, 0.5)
+	Pencil.wash = P.skin_wash
 	if P.earring:
 		var er := Vector2(-(w * 1.02 + 3.0), h * 0.02 + (24.0 + 16.0 * P.ear) * 0.82)
 		ci.draw_arc(er + Vector2(0, 8), 10.5, 0.0, TAU, 20, Color(0.97, 0.95, 0.9), 4.0, true)
@@ -298,4 +312,5 @@ static func draw_front(ci: CanvasItem, P: CharacterParams, cond: VisualCondition
 			var py := -h * 0.75 + fmod(time * 28.0 * (0.6 + 0.4 * Pencil.hash01(float(i))) + float(i) * 37.0, h * 1.5)
 			var drop := Pencil.ellipse(Vector2(px, py), 3.0, 5.0, 0.0, 8)
 			Pencil.outline(ci, drop, 1.4, sd + float(i), 0.3, Pencil.GRAPHITE, true, false)
+	Pencil.wash = prev_wash
 	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)

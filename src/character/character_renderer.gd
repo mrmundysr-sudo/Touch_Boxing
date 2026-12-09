@@ -58,10 +58,12 @@ func _draw() -> void:
 	if params == null or cond == null:
 		return
 	_solve()
+	Pencil.wash = params.skin_wash
 	if params.front:
 		_draw_front()
 	else:
 		_draw_back()
+	Pencil.wash = Pencil.W_NONE
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 func _tone() -> float:
@@ -99,10 +101,12 @@ func _draw_lower(front: bool) -> void:
 		Vector2(0, th + 132.0), Vector2(-hw * 0.26, th + 215.0), Vector2(-hw * 1.14, th + 205.0), Vector2(-hw * 1.20, th + 120.0)])
 	var tp := Pencil.transform_poly(Pencil.smooth(pts, 3, true), _xf)
 	var tone := P.trunks_tone + cond.wear * 0.1
+	Pencil.wash = P.trunks_wash
 	Pencil.part(self, tp, tone, 0.7, sd + 60.0, _o + _w0, Vector2(1, 0), Vector2(-0.6, -0.6), 22.0, P.line_w + 0.4)
 	# waistband
 	var band := PackedVector2Array([Vector2(-hw * 1.04, th - 30.0), Vector2(hw * 1.04, th - 30.0), Vector2(hw * 1.07, th + 6.0), Vector2(-hw * 1.07, th + 6.0)])
 	var bp := Pencil.transform_poly(band, _xf)
+	Pencil.wash = P.band_wash
 	Pencil.part(self, bp, P.band_tone, 0.2, sd + 61.0, _o + _w0, Vector2(1, 0), Vector2(-0.6, -0.6), 5.0, P.line_w)
 	for i in 5:
 		var x := lerpf(-hw * 0.9, hw * 0.9, float(i) / 4.0)
@@ -112,9 +116,11 @@ func _draw_lower(front: bool) -> void:
 		if P.trunk_stripe:
 			var st := PackedVector2Array([Vector2(sgn * hw * 1.00, th + 14.0), Vector2(sgn * hw * 0.84, th + 16.0), Vector2(sgn * hw * 0.90, th + 120.0),
 				Vector2(sgn * hw * 0.92, th + 198.0), Vector2(sgn * hw * 1.10, th + 196.0), Vector2(sgn * hw * 1.14, th + 110.0)])
+			Pencil.wash = P.stripe_wash
 			Pencil.part(self, Pencil.transform_poly(st, _xf), 0.03, 0.0, sd + 64.0 + sgn, _o + _w0, Vector2(1, 0), Vector2(-0.6, -0.6), 3.0, 2.0)
 			continue
 		Pencil.curve(self, Pencil.transform_poly(PackedVector2Array([Vector2(sgn * hw * 1.02, th + 8.0), Vector2(sgn * hw * 1.12, th + 90.0), Vector2(sgn * hw * 1.1, th + 190.0)]), _xf), 4.0, sd + 63.0 + sgn, 0.7, 0.5)
+	Pencil.wash = P.skin_wash
 
 # ------------------------------------------------------------------ FRONT (opponent)
 
@@ -354,7 +360,8 @@ func _draw_head_back() -> void:
 		hl.append(Vector2(lerpf(w * 0.97, -w * 0.97, u), h * 0.20 + sin(u * PI) * h * 0.06 + (6.0 if i % 2 == 0 else -4.0)))
 	var hair := hair_pts + hl
 	var wet := cond.sweat * 0.12
-	Pencil.part(self, hair, 0.80 + wear * 0.1 + wet, 0.9, sd + 6.0, Vector2(0, -h * 0.3), ax, Vector2(-0.7, -0.7), 10.0, 2.6)
+	Pencil.wash = P.hair_wash
+	Pencil.part(self, hair, 0.72 + wear * 0.1 + wet, 0.9, sd + 6.0, Vector2(0, -h * 0.3), ax, Vector2(-0.7, -0.7), 10.0, 2.6)
 	# strands radiating from the crown
 	var crown := Vector2(w * 0.1, -h * 0.55)
 	for i in 14:
@@ -365,6 +372,7 @@ func _draw_head_back() -> void:
 		var p1 := crown + Vector2(cos(a), sin(a) * 0.9) * r1
 		if p1.y < h * 0.14:
 			Pencil.stroke(self, p0, p1, 1.4, sd + 20.0 + i, 0.5, 0.6)
+	Pencil.wash = P.skin_wash
 	# neck shadow under hairline
 	Pencil.fill(self, PackedVector2Array([Vector2(-w * 0.8, h * 0.62), Vector2(w * 0.8, h * 0.62), Vector2(w * 0.5, h * 1.0), Vector2(-w * 0.5, h * 1.0)]), 0.45 + wear * 0.2, sd + 21.0, Vector2.ZERO, ax, false, 0.45)
 	if cond.sweat > 0.1:
@@ -452,6 +460,7 @@ func _draw_glove(i: int, c: Vector2, ang: float, r: float) -> void:
 	# hand wrap / cuff
 	var cl := 1.25 if P.wraps else 1.0
 	var cuff := PackedVector2Array([Vector2(-r * cl, -r * 0.60), Vector2(-r * 0.30, -r * 0.72), Vector2(-r * 0.30, r * 0.72), Vector2(-r * cl, r * 0.60)])
+	Pencil.wash = P.cuff_wash
 	Pencil.part(self, cuff, 0.08, 0.20, sd, Vector2.ZERO, ax, Vector2(-0.6, -0.8), 5.0, 2.2)
 	if P.wraps:
 		for j in 5:
@@ -463,6 +472,7 @@ func _draw_glove(i: int, c: Vector2, ang: float, r: float) -> void:
 		Vector2(-r * 0.30, -r * 0.80), Vector2(r * 0.25, -r * 1.02), Vector2(r * 0.80, -r * 0.88), Vector2(r * 1.14, -r * 0.40),
 		Vector2(r * 1.16, r * 0.20), Vector2(r * 0.92, r * 0.78), Vector2(r * 0.35, r * 1.02), Vector2(-r * 0.30, r * 0.80)]), 5, true)
 	var gt := P.glove_tone
+	Pencil.wash = P.glove_wash
 	Pencil.part(self, fist, gt, 0.10 if dark else 0.5, sd + 2.0, Vector2.ZERO, ax, Vector2(-0.6, -0.8), r * 0.5, 2.9)
 	# thumb mitt
 	var th_side := -1.0 if i == 0 else 1.0
@@ -478,6 +488,7 @@ func _draw_glove(i: int, c: Vector2, ang: float, r: float) -> void:
 		var y := lerpf(-r * 0.45, r * 0.5, float(j) / 2.0)
 		Pencil.curve(self, PackedVector2Array([Vector2(r * 0.62, y - 7.0), Vector2(r * 0.90, y), Vector2(r * 0.62, y + 7.0)]), 1.4, sd + 5.0 + j, 0.5 if not dark else 0.0, 0.5, Color(0.8, 0.78, 0.72) if dark else Pencil.GRAPHITE)
 	Pencil.curve(self, PackedVector2Array([Vector2(-r * 0.15, -r * 0.55), Vector2(-r * 0.15, 0.0), Vector2(-r * 0.15, r * 0.55)]), 2.0, sd + 9.0, 0.7, 0.4, Color(0.8, 0.78, 0.72) if dark else Pencil.GRAPHITE)
+	Pencil.wash = P.skin_wash
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 # ------------------------------------------------------------------ tattoos (graphite ink, follow the limbs)
