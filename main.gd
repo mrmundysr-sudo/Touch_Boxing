@@ -89,7 +89,9 @@ func _ready() -> void:
 	if OS.get_environment("TB_SPEED").is_valid_int():
 		_fast_forward = clampi(int(OS.get_environment("TB_SPEED")), 1, 20)
 	if OS.get_environment("TB_BOT") == "skilled":      # dev/validation only: let a scripted bot play
-		debug_bot = Bots.Skilled.new(match_mgr.combat, 0.3, 4, 0.1)
+		if ResourceLoader.exists("res://tests/bots.gd"):   # not shipped in exports
+			var bots = load("res://tests/bots.gd")
+			debug_bot = bots.Skilled.new(match_mgr.combat, 0.3, 4, 0.1)
 	get_viewport().size_changed.connect(_layout)
 	_layout()
 
