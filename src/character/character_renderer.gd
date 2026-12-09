@@ -103,12 +103,17 @@ func _draw_lower(front: bool) -> void:
 	# waistband
 	var band := PackedVector2Array([Vector2(-hw * 1.04, th - 30.0), Vector2(hw * 1.04, th - 30.0), Vector2(hw * 1.07, th + 6.0), Vector2(-hw * 1.07, th + 6.0)])
 	var bp := Pencil.transform_poly(band, _xf)
-	Pencil.part(self, bp, 0.12, 0.2, sd + 61.0, _o + _w0, Vector2(1, 0), Vector2(-0.6, -0.6), 5.0, P.line_w)
+	Pencil.part(self, bp, P.band_tone, 0.2, sd + 61.0, _o + _w0, Vector2(1, 0), Vector2(-0.6, -0.6), 5.0, P.line_w)
 	for i in 5:
 		var x := lerpf(-hw * 0.9, hw * 0.9, float(i) / 4.0)
 		Pencil.stroke(self, _xf * Vector2(x, th - 26.0), _xf * Vector2(x + 6.0, th + 2.0), 1.4, sd + 62.0 + i, 0.6, 0.4)
 	# side stripe
 	for sgn in [-1, 1]:
+		if P.trunk_stripe:
+			var st := PackedVector2Array([Vector2(sgn * hw * 1.00, th + 14.0), Vector2(sgn * hw * 0.84, th + 16.0), Vector2(sgn * hw * 0.90, th + 120.0),
+				Vector2(sgn * hw * 0.92, th + 198.0), Vector2(sgn * hw * 1.10, th + 196.0), Vector2(sgn * hw * 1.14, th + 110.0)])
+			Pencil.part(self, Pencil.transform_poly(st, _xf), 0.03, 0.0, sd + 64.0 + sgn, _o + _w0, Vector2(1, 0), Vector2(-0.6, -0.6), 3.0, 2.0)
+			continue
 		Pencil.curve(self, Pencil.transform_poly(PackedVector2Array([Vector2(sgn * hw * 1.02, th + 8.0), Vector2(sgn * hw * 1.12, th + 90.0), Vector2(sgn * hw * 1.1, th + 190.0)]), _xf), 4.0, sd + 63.0 + sgn, 0.7, 0.5)
 
 # ------------------------------------------------------------------ FRONT (opponent)
@@ -132,6 +137,8 @@ func _draw_front() -> void:
 	var tone := _tone()
 	Pencil.part(self, torso, tone, P.shade_k, sd + 1.0, _o + Vector2(0, th * 0.4), Vector2(1, 0), Vector2(-0.75, -0.5), 24.0, P.line_w + 0.5)
 	_draw_torso_lines_front(tone)
+	if P.tattoos:
+		_draw_chest_tattoos()
 	# neck + traps
 	_draw_neck(nw, tone, 28.0)
 	for sgn in [-1, 1]:      # trapezius ridges
@@ -353,8 +360,74 @@ func _draw_arms() -> void:
 		Pencil.part(self, fa, tone + 0.02, P.shade_k, sd + 106.0 + i, e, (g - e).normalized(), Vector2(-0.7, -0.5), 12.0, P.line_w)
 		# elbow pad / shading
 		Pencil.fill(self, Pencil.ellipse(e, ra * 0.7, ra * 0.7, 0.0, 10), 0.5 + cond.wear * 0.2, sd + 108.0, e, Vector2(1, 0), false, 0.45)
+		if P.tattoos:
+			_draw_arm_tattoos(i, s, e, dr, ra)
 		_draw_glove(i, g, (g - e).angle(), P.glove_r * pose.glove_scale[i])
 	_update_trail()
+
+# ------------------------------------------------------------------ tattoos (graphite ink, follow the limbs)
+
+## Tapered, curved "tribal blade" from a to b bulging sideways by `bend`.
+func _blade(a: Vector2, b: Vector2, bend: float, width: float, alpha: float = 0.95) -> void:
+	var n := 7
+	var d := b - a
+	var nrm := Vector2(-d.y, d.x).normalized()
+	var left := PackedVector2Array()
+	var right := PackedVector2Array()
+	for i in n + 1:
+		var u := float(i) / float(n)
+		var c := a + d * u + nrm * sin(u * PI) * bend
+		var wd := width * 1.45 * sin(minf(u * 1.15, 1.0) * PI) * (1.0 - u * 0.3)
+		left.append(c + nrm * wd * 0.5)
+		right.append(c - nrm * wd * 0.5)
+	right.reverse()
+	var poly := left + right
+	if Geometry2D.triangulate_polygon(poly).is_empty():
+		return
+	draw_colored_polygon(poly, Color(Pencil.GRAPHITE.r, Pencil.GRAPHITE.g, Pencil.GRAPHITE.b, alpha))
+
+func _draw_skull_tattoo(c: Vector2, r: float, rot: float) -> void:
+	draw_set_transform(c, rot, Vector2.ONE)
+	var ink := Color(Pencil.GRAPHITE.r, Pencil.GRAPHITE.g, Pencil.GRAPHITE.b, 0.85)
+	var cr := Pencil.ellipse(Vector2(0, -r * 0.1), r * 0.9, r * 0.8, 0.0, 16)
+	draw_colored_polygon(cr, Color(0.96, 0.93, 0.86, 0.9))
+	Pencil.outline(self, cr, 2.0, params.seed_v + 300.0, 0.4, Pencil.GRAPHITE, true, false)
+	var jaw := PackedVector2Array([Vector2(-r * 0.5, r * 0.55), Vector2(r * 0.5, r * 0.55), Vector2(r * 0.42, r * 1.0), Vector2(-r * 0.42, r * 1.0)])
+	draw_colored_polygon(jaw, Color(0.96, 0.93, 0.86, 0.9))
+	Pencil.outline(self, jaw, 1.8, params.seed_v + 301.0, 0.4, Pencil.GRAPHITE, true, false)
+	for sgn in [-1, 1]:
+		draw_colored_polygon(Pencil.ellipse(Vector2(sgn * r * 0.38, -r * 0.1), r * 0.26, r * 0.3, 0.0, 10), ink)
+	draw_colored_polygon(PackedVector2Array([Vector2(0, r * 0.15), Vector2(-r * 0.1, r * 0.4), Vector2(r * 0.1, r * 0.4)]), ink)
+	for i in 5:
+		var x := lerpf(-r * 0.34, r * 0.34, float(i) / 4.0)
+		draw_line(Vector2(x, r * 0.58), Vector2(x, r * 0.98), ink, 1.4)
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+func _draw_arm_tattoos(i: int, s: Vector2, e: Vector2, dr: float, ra: float) -> void:
+	var sgn := -1.0 if i == 0 else 1.0
+	var dir := (e - s).normalized()
+	var nrm := Vector2(-dir.y, dir.x)
+	if i == 0:                                          # skull on the left (screen) deltoid, tribal swooshes around it
+		_draw_skull_tattoo(s + Vector2(-dr * 0.12, dr * 0.05), dr * 0.40, 0.0)
+		_blade(s + Vector2(-dr * 0.75, -dr * 0.35), s + Vector2(dr * 0.1, -dr * 0.8), -dr * 0.22, dr * 0.2)
+		_blade(s + Vector2(-dr * 0.8, dr * 0.35), s + Vector2(-dr * 0.2, dr * 0.85), dr * 0.2, dr * 0.18)
+	else:
+		_blade(s + Vector2(-dr * 0.3, -dr * 0.75), s + Vector2(dr * 0.7, -dr * 0.2), -dr * 0.22, dr * 0.22)
+		_blade(s + Vector2(-dr * 0.5, -dr * 0.2), s + Vector2(dr * 0.55, dr * 0.35), -dr * 0.2, dr * 0.2)
+		_blade(s + Vector2(-dr * 0.1, dr * 0.35), s + Vector2(dr * 0.5, dr * 0.8), -dr * 0.15, dr * 0.16)
+	# upper arm swooshes
+	for k in 2:
+		var u0 := s.lerp(e, 0.38 + 0.26 * float(k))
+		_blade(u0 - nrm * ra * 0.75, u0 + nrm * ra * 0.6 + dir * ra * 0.9, ra * 0.35 * sgn, ra * 0.3)
+
+func _draw_chest_tattoos() -> void:
+	var P := params
+	var cw := P.chest_w * 0.5
+	for sgn in [-1.0, 1.0]:
+		var a := _xf * Vector2(sgn * cw * 0.16, 44.0)
+		var b := _xf * Vector2(sgn * cw * 0.74, 28.0)
+		_blade(a, b, -sgn * 9.0, 16.0, 0.9)
+		_blade(_xf * Vector2(sgn * cw * 0.30, 66.0), _xf * Vector2(sgn * cw * 0.82, 54.0), -sgn * 8.0, 12.0, 0.88)
 
 func _draw_glove(i: int, c: Vector2, ang: float, r: float) -> void:
 	var P := params
@@ -363,8 +436,13 @@ func _draw_glove(i: int, c: Vector2, ang: float, r: float) -> void:
 	draw_set_transform(c, ang + pose.glove_roll[i], Vector2.ONE)
 	var ax := Vector2(1, 0)
 	# cuff
-	var cuff := PackedVector2Array([Vector2(-r * 1.15, -r * 0.62), Vector2(-r * 0.25, -r * 0.7), Vector2(-r * 0.25, r * 0.7), Vector2(-r * 1.15, r * 0.62)])
+	var cl := 1.75 if P.wraps else 1.15
+	var cuff := PackedVector2Array([Vector2(-r * cl, -r * 0.62), Vector2(-r * 0.25, -r * 0.7), Vector2(-r * 0.25, r * 0.7), Vector2(-r * cl, r * 0.62)])
 	Pencil.part(self, cuff, 0.10, 0.3, sd, Vector2.ZERO, ax, Vector2(-0.7, -0.7), 5.0, 2.2)
+	if P.wraps:                                           # layered tape bands
+		for j in 6:
+			var wx := -r * (0.38 + 0.23 * float(j))
+			Pencil.curve(self, PackedVector2Array([Vector2(wx, -r * 0.66), Vector2(wx - 5.0, 0.0), Vector2(wx + 2.0, r * 0.66)]), 1.6, sd + 10.0 + float(j), 0.75, 0.6)
 	for j in 3:
 		Pencil.stroke(self, Vector2(-r * (0.95 - 0.25 * float(j)), -r * 0.66), Vector2(-r * (0.95 - 0.25 * float(j)), r * 0.66), 1.3, sd + 1.0 + j, 0.55, 0.4)
 	# fist body

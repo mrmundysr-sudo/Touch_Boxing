@@ -280,7 +280,7 @@ func _paint(c: Control) -> void:
 	var orr := Rect2(vs.x - margin - 142.0, 12.0, 142.0, 142.0)
 	_portrait(c, 1, orr)
 	var ox := orr.position.x - 18.0
-	_text(c, "GRANITE GUS", Vector2(ox - 380.0, 28.0), 26, Color(0.1, 0.1, 0.12), Color(0.97, 0.94, 0.86, 0.95), HORIZONTAL_ALIGNMENT_RIGHT, 380.0)
+	_text(c, "BRUNO BLADE", Vector2(ox - 380.0, 28.0), 26, Color(0.1, 0.1, 0.12), Color(0.97, 0.94, 0.86, 0.95), HORIZONTAL_ALIGNMENT_RIGHT, 380.0)
 	_bar(c, Rect2(ox - 380.0, 38.0, 380.0, 32.0), _disp_health[1], _trail_health[1], true, true, Color.WHITE, _flash[1])
 	_bar(c, Rect2(ox - 250.0, 78.0, 250.0, 17.0), _disp_stam[1], _disp_stam[1], true, false, Color(0.2, 0.45, 0.78), 0.0)
 	_text(c, "STAMINA", Vector2(ox - 250.0 - 100.0, 93.0), 18, Color(0.1, 0.1, 0.12), Color(0.97, 0.94, 0.86, 0.9), HORIZONTAL_ALIGNMENT_RIGHT, 92.0)

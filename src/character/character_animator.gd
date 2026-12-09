@@ -511,7 +511,7 @@ func _base_expression(s: Dictionary) -> Dictionary:
 		e["brow"] = 0.75
 		e["eye"] = 0.62
 		e["curve"] = -0.35
-		e["teeth"] = 0.0
+		e["teeth"] = 0.45
 		e["look"] = Vector2(foe_dir * 0.6, 0.2)
 	else:
 		e["brow"] = 0.5

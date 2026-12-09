@@ -1,6 +1,6 @@
 class_name OpponentAI
 extends RefCounted
-## "Granite Gus" brain. Sees only what a human could see (the opponent's snapshot) and talks to
+## "Bruno Blade" brain. Sees only what a human could see (the opponent's snapshot) and talks to
 ## combat through the same submit_action(GameAction) door the player uses.
 ##
 ## Personality (all tunable in `cfg`):

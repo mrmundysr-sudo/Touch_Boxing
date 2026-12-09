@@ -11,7 +11,7 @@ extends Node2D
 const STAGE_W := 1280.0
 const STAGE_H := 720.0
 const FIGHTER_SCALE := 0.7     # both boxers share it, so the 1.5x size ratio is preserved
-const OPP_NECK := Vector2(820, 262)
+const OPP_NECK := Vector2(820, 278)
 const PLY_NECK := Vector2(400, 420)
 
 var match_mgr: MatchManager

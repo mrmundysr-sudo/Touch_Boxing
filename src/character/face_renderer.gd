@@ -84,6 +84,20 @@ static func draw_front(ci: CanvasItem, P: CharacterParams, cond: VisualCondition
 			var u := float(i) / 7.0
 			hp.append(Vector2(lerpf(w * 0.95, -w * 0.95, u), -h * 0.45 + sin(u * PI) * 10.0))
 		Pencil.part(ci, hp, 0.82 + wear * 0.1, 0.9, sd + 6.0, Vector2(0, -h * 0.6), ax, Vector2(-0.7, -0.7), 10.0, 2.4)
+	if P.hair == "mohawk":
+		# shaved sides: faint stubble hatching on the temples
+		for sgn in [-1, 1]:
+			var side := PackedVector2Array([Vector2(sgn * w * 0.22, -h * 0.92), Vector2(sgn * w * 0.70, -h * 0.80), Vector2(sgn * w * 0.94, -h * 0.40), Vector2(sgn * w * 0.86, -h * 0.20), Vector2(sgn * w * 0.40, -h * 0.55), Vector2(sgn * w * 0.20, -h * 0.62)])
+			Pencil.fill(ci, side, 0.36 + wear * 0.2, sd + 3.0 + sgn, o, ax, false, 0.55)
+		var fin := PackedVector2Array([
+			Vector2(-w * 0.30, -h * 0.58), Vector2(-w * 0.32, -h * 0.92), Vector2(-w * 0.46, -h * 1.34), Vector2(-w * 0.20, -h * 1.12),
+			Vector2(-w * 0.20, -h * 1.66), Vector2(-w * 0.04, -h * 1.24), Vector2(w * 0.07, -h * 1.82), Vector2(w * 0.14, -h * 1.26),
+			Vector2(w * 0.27, -h * 1.54), Vector2(w * 0.25, -h * 1.12), Vector2(w * 0.48, -h * 1.30), Vector2(w * 0.34, -h * 0.90),
+			Vector2(w * 0.30, -h * 0.58), Vector2(0, -h * 0.50)])
+		Pencil.part(ci, fin, 0.93, 0.9, sd + 6.0, Vector2(0, -h * 1.0), ax, Vector2(-0.7, -0.7), 8.0, 2.4)
+		for i in 7:
+			var fx := lerpf(-w * 0.18, w * 0.2, float(i) / 6.0)
+			Pencil.stroke(ci, Vector2(fx, -h * 0.62), Vector2(fx + (float(i) - 3.0) * 2.5, -h * (1.1 + 0.08 * float(i % 3))), 1.2, sd + 9.0 + float(i), 0.55, 0.6, )
 	# bald head shine: a couple of bare-paper highlight strokes on the dome
 	if P.hair == "bald":
 		Pencil.curve(ci, PackedVector2Array([Vector2(-w * 0.45, -h * 0.72), Vector2(-w * 0.18, -h * 0.9), Vector2(w * 0.12, -h * 0.93)]), 1.2, sd + 2.0, 0.35, 0.5)
@@ -97,7 +111,7 @@ static func draw_front(ci: CanvasItem, P: CharacterParams, cond: VisualCondition
 	var ew := w * (0.21 + 0.14 * P.eye_size)
 	var open: float = clampf(_lerp_expr(expr, "eye", 0.7) - _lerp_expr(expr, "lid", 0.0) * 0.55 - exh * 0.25, 0.0, 1.0)
 	var squint: float = _lerp_expr(expr, "squint", 0.0)
-	var brow_ang: float = _lerp_expr(expr, "brow", 0.3) + dis * -0.6 * 0.0
+	var brow_ang: float = _lerp_expr(expr, "brow", 0.3) + P.scowl * (1.0 - dis)
 	var brow_up: float = _lerp_expr(expr, "brow_up", 0.0)
 	var look: Vector2 = expr.get("look", Vector2.ZERO)
 	# ---- eye sockets / brow ridge shadow
@@ -196,6 +210,28 @@ static func draw_front(ci: CanvasItem, P: CharacterParams, cond: VisualCondition
 		Pencil.fill(ci, Pencil.ellipse(Vector2(0, my + 8), mw * 0.7, 9.0 + lipb * 6.0, 0.0, 12), 0.5, sd + 25.0, o, ax, false, 0.3 + lipb * 0.5, 1.0)
 	# chin crease
 	Pencil.curve(ci, PackedVector2Array([Vector2(-mw * 0.35, h * 0.86), Vector2(0, h * 0.89 + 2.0), Vector2(mw * 0.35, h * 0.86)]), 1.3, sd + 26.0, 0.4)
+	# ---- facial hair
+	if P.moustache:
+		var my0 := nose_y + 10.0
+		var mst := Pencil.smooth(PackedVector2Array([
+			Vector2(-nw * 0.2, my0 - 1.0), Vector2(-mw * 0.55, my0 + 2.0), Vector2(-mw * 0.98, my0 + 12.0 + h * 0.06), Vector2(-mw * 0.86, my0 + 20.0),
+			Vector2(-mw * 0.45, my0 + 17.0), Vector2(0, my0 + 13.0), Vector2(mw * 0.45, my0 + 17.0), Vector2(mw * 0.86, my0 + 20.0),
+			Vector2(mw * 0.98, my0 + 12.0 + h * 0.06), Vector2(mw * 0.55, my0 + 2.0), Vector2(nw * 0.2, my0 - 1.0), Vector2(0, my0 + 4.0)]), 3, true)
+		Pencil.part(ci, mst, 0.94, 0.8, sd + 50.0, Vector2(0, my0), ax, Vector2(-0.7, -0.7), 4.0, 2.2)
+	if P.goatee:
+		var gy := my + h * 0.10 + h * 0.34 * maxf(mo, teeth * 0.5) + 9.0
+		var gt := Pencil.smooth(PackedVector2Array([
+			Vector2(-mw * 0.52, gy), Vector2(0, gy - 3.0), Vector2(mw * 0.52, gy), Vector2(mw * 0.40, gy + h * 0.20), Vector2(mw * 0.14, h * 1.22),
+			Vector2(0, h * 1.40), Vector2(-mw * 0.14, h * 1.22), Vector2(-mw * 0.40, gy + h * 0.20)]), 3, true)
+		Pencil.part(ci, gt, 0.92, 0.8, sd + 52.0, Vector2(0, gy), ax, Vector2(-0.7, -0.7), 4.0, 2.2)
+		for i in 5:
+			var gx := lerpf(-mw * 0.3, mw * 0.3, float(i) / 4.0)
+			Pencil.stroke(ci, Vector2(gx, gy + 4.0), Vector2(gx * 0.6, h * 1.05), 1.1, sd + 53.0 + float(i), 0.5, 0.5)
+	if P.earring:
+		var er := Vector2(-(w * 1.02 + 3.0), h * 0.02 + (24.0 + 16.0 * P.ear) * 0.82)
+		ci.draw_arc(er + Vector2(0, 8), 10.5, 0.0, TAU, 20, Color(0.97, 0.95, 0.9), 4.0, true)
+		ci.draw_arc(er + Vector2(0, 8), 10.5, 0.0, TAU, 20, Pencil.GRAPHITE, 1.8, true)
+		ci.draw_arc(er + Vector2(0, 8), 6.5, 0.0, TAU, 16, Pencil.GRAPHITE, 1.4, true)
 	# ---- scars (stitched look)
 	for sc in P.scars:
 		var sp: Vector2 = Vector2(float(sc.p.x) * w, float(sc.p.y) * h)

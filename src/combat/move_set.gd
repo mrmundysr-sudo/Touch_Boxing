@@ -29,10 +29,10 @@ static func player_profile() -> Dictionary:
 		},
 	}
 
-## "GRANITE GUS": slow, heavy, readable. Windups are long and unmistakable; recoveries are long too.
+## "BRUNO BLADE": slow, heavy, readable. Windups are long and unmistakable; recoveries are long too.
 static func opponent_profile() -> Dictionary:
 	return {
-		"id": "gus", "name": "GRANITE GUS",
+		"id": "bruno", "name": "BRUNO BLADE",
 		"max_health": 300.0, "max_stamina": 100.0,
 		"regen": 8.5, "regen_delay": 0.7, "block_drain": 1.5, "getup_health": 0.30, "guard_raise": 0.10,
 		"side_mods": {-1: {"t": 1.0, "d": 1.15}, 1: {"t": 1.0, "d": 1.0}},
